@@ -495,5 +495,12 @@
     "author": "n8n",
     "year": 2026,
     "url": "https://n8n.io/pricing/"
+  },
+  {
+    "id": "n8n-trial",
+    "title": "Start your free trial",
+    "author": "n8n",
+    "year": 2026,
+    "url": "https://docs.n8n.io/deploy/use-n8n-cloud/start-your-free-trial"
   }
 ]

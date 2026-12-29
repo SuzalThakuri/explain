@@ -103,7 +103,7 @@ These are the real values for "cat". A bar points out for a positive number and 
 <Step>
 ### Compare two lists
 
-We gathered the bars that point the same way as cat's into the yellow arc. Dog agrees with cat on 520 of 768. Truck manages 455. No single number says "animal". The likeness is spread across the whole list.
+We gathered the bars that point the same way as cat's into the yellow arc. Dog agrees with cat on 520 of 768. Truck manages 455, but two random tokens agree on about 437. No single number says "animal". The likeness is spread across the whole list.
 </Step>
 </Stage>
 
@@ -167,7 +167,7 @@ Drop one more direction, so the words land on a wall. Apple now sits closer to c
 <Step>
 ### What the picture hides
 
-Turn round and the lost depth is obvious. Our 3D view has the same problem. Going from 768 directions to three kept just 38% of the variation between these words. Trust the scores before the picture.
+Turn round and the lost depth is obvious. Our 3D view has the same problem. Going from 768 directions to three kept just 38% of the variation between these words and one more, "bread". Trust the scores before the picture.
 </Step>
 </Stage>
 
@@ -211,7 +211,7 @@ In 2013 word2vec learned vectors by predicting nearby words across 1.6 billion w
 
 There is a catch. Standard code refuses to return the words you put in. Allow them, and scores on analogy tests fall sharply.<Cite id="nissim-2020" /> We saw the same in GPT-2 small: the nearest token to king − man + woman is "king" at 0.776, with "queen" second at 0.709. Queen is close by, but it isn't the answer until you rule out the question. The same rule can manufacture striking examples of bias, so analogies are a poor way to show it. The authors who point this out also stress that bias in embeddings is real.<Cite id="nissim-2020" />
 
-The high baseline has a cause as well. Studies of ELMo, BERT and GPT-2 found that vectors inside the models crowd into a narrow cone, so even unrelated words score above zero.<Cite id="ethayarajh-2019" />
+The high baseline fits a wider pattern. A 2019 study of ELMo, BERT and GPT-2 found that vectors inside the models crowd into a narrow cone, so even unrelated words score above zero.<Cite id="ethayarajh-2019" />
 
 </Level>
 
@@ -219,7 +219,7 @@ The high baseline has a cause as well. Studies of ELMo, BERT and GPT-2 found tha
 
 The lookup has a limit. "Bank" gets the same row in "the muddy river bank" and "a loan from the bank". The table can't know which one you mean, because it looks at one token at a time.
 
-The rest of the model fixes that. Layer by layer, it adjusts each token's list using the tokens before it. By the end, the two banks have moved apart.
+The rest of the model fixes that. Layer by layer, it adjusts each token's list using the tokens before it. Through the middle layers, the two banks move apart.
 
 <Level is="builder">
 
@@ -233,6 +233,8 @@ We measured this in GPT-2 small, comparing the list for "bank" in different sent
 | 9 | 0.764 | 0.960 |
 
 The two river banks stay almost identical. The river and the loan drift apart, although the token and the row they started from were the same.
+
+The baseline matters here too: at block 9, "bank" scores about 0.6 to 0.7 against unrelated words. We stop there because in GPT-2's last layers almost all vectors point the same way, so this score stops telling you much.<Cite id="ethayarajh-2019" />
 
 </Level>
 

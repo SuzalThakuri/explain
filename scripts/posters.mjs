@@ -16,18 +16,21 @@ const browser = await chromium.launch({ channel: 'chromium', executablePath: pro
 let failed = false;
 try {
   for (const slug of await readdir(chapters)) {
+    if (slug === '_home') continue; // has its own script, one picture per step
     const files = await readdir(new URL(`${slug}/scenes/`, chapters)).catch(() => []);
     const names = files.filter((f) => f.endsWith('.ts')).map((f) => `${slug}/${f.slice(0, -3)}`)
       .filter((n) => !only || n === only || slug === only);
     if (!names.length) continue;
     const page = await browser.newPage({ viewport: { width: 1200, height: 900 }, reducedMotion: 'no-preference' });
     page.on('console', (m) => m.type() === 'error' && console.error(`  ${m.text()}`));
+    await page.routeWebSocket('**', () => {}); // no hot reload halfway through a picture
     // Every stage has to be in the layout, whatever reading level it belongs to.
     await page.addInitScript(() => localStorage.setItem('level', 'deep'));
     await page.goto(base + (slug === '_lab' ? '/lab' : `/learn/${slug}`));
     for (const name of names) {
       try {
-        await page.waitForFunction(() => window.__engine, null, { timeout: 15000 });
+        await page.waitForFunction(() => window.__engine);
+        // Resolves once the scene is drawn. Rejects if it fails, is missing or draws nothing.
         const url = await page.evaluate((n) => window.__engine.poster(n), name);
         const file = `${name.replace('/', '--')}.webp`;
         const data = Buffer.from(url.split(',')[1], 'base64');

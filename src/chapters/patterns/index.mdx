@@ -284,7 +284,7 @@ let draft = await ask(brief);
 for (let round = 1; round <= 3; round++) {
   const verdict = await ask(`${criteria}\n\n${draft}`);
   if (verdict.startsWith('PASS')) return draft;
-  draft = await ask(`${brief}\n\nFix this: ${verdict}\n\n${draft}`);
+  if (round < 3) draft = await ask(`${brief}\n\nFix this: ${verdict}\n\n${draft}`);
 }
 return handToPerson(draft);
 ```

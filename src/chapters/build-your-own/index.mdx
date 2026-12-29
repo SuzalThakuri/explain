@@ -153,7 +153,7 @@ We had no API keys, so **none of these three has been run with a live model or a
 
 n8n is an editor where each step is a box and lines carry the work between them. These steps are for version 3.7.6, the stable release on 29 December 2026.<Cite id="n8n-release" />
 
-1. **Get n8n.** Start the 14-day trial of n8n Cloud, or run it yourself for free.<Cite id="n8n-choose" /> To run version 3 yourself you need Docker, a program that runs packaged software. With Docker open, use n8n's one-line setup, then go to `http://localhost:5678`.<Cite id="n8n-install" />
+1. **Get n8n.** Start the 14-day trial of n8n Cloud, or run it yourself for free.<Cite id="n8n-trial" /><Cite id="n8n-choose" /> To run version 3 yourself you need Docker, a program that runs packaged software. With Docker open, use n8n's one-line setup, then go to `http://localhost:5678`.<Cite id="n8n-install" />
 
    <Code code="curl -fsSL https://get.n8n.io | sh" lang="bash" theme="night-owl" />
 
@@ -164,8 +164,8 @@ n8n is an editor where each step is a box and lines carry the work between them.
 5. **Give the agent a search tool.** On its Tool connector, add **HTTP Request**. Use POST to `https://api.tavily.com/search`, with your Tavily key saved as a header credential: name `Authorization`, value `Bearer` followed by the key.<Cite id="tavily-search" /> Send a JSON body whose `query` is filled in by the model.
 6. **Add the gate.** Add a **Gmail** step with the operation **Send and Wait for Response**. Address it to yourself. Set Response Type to **Approval**, the message to `{{ $json.output }}`, and Type of Approval to **Approve and Disapprove**.<Cite id="n8n-gmail" />
 7. **Add an If step** that checks whether `{{ $json.data.approved }}` is true.
-8. **Connect the true side to a second Gmail step** with the operation **Send**. While you are testing, send this to yourself too. Set the message to `{{ $('AI Agent').item.json.output }}`. Leave the false side with nothing attached, so a rejection ends there.
-9. **Test the refusal.** Send a topic, press the reject button, and check that no second email arrives. Then run it again and approve.
+8. **Connect the true side to a second Gmail step** with the operation **Send**. While you are testing, send this to yourself too. Set Email Type to **Text** and the message to `{{ $('AI Agent').item.json.output }}`. Leave the false side with nothing attached, so a rejection ends there.
+9. **Test the refusal.** Send a topic, press **Decline**, and check that no second email arrives. Then run it again and approve.
 
 Don't skip the last setting in step 6. The default is **Approve Only**, which gives you no way to say no.<Cite id="n8n-gmail" />
 
@@ -250,7 +250,7 @@ The pinned version, from `requirements.txt`:
 - **The recipient is a constant.** The model supplies only a subject and a body, so a hostile web page can't change who gets the message.
 - **`setting_sources=[]`** ignores user, project and local settings files, which could contain their own approvals.<Cite id="sdk-python" />
 - **Never use `bypassPermissions` here.** It approves calls before your function is asked.<Cite id="sdk-permissions" />
-- **`WebSearch` returns titles and links only.** `WebFetch` reads the pages.<Cite id="claude-code-tools" />
+- **`WebSearch` returns titles and links only.** `WebFetch` usually has a separate model call read the page and answer a question about it, so Claude doesn't see the full text. Check the sources in a brief before you approve it.<Cite id="claude-code-tools" />
 - **A warning is expected.** Python prints `CanUseToolShadowedWarning` for the two search tools, because they are meant to run without asking.
 - **`max_budget_usd`** is a stop, and the cost printed at the end is an estimate, not a bill.<Cite id="sdk-cost" />
 

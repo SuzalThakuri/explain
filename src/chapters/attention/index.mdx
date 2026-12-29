@@ -26,7 +26,7 @@ The more relevant a word seems, the bigger its share, and all the shares add up 
 <Step>
 ### Another look, another answer
 
-The same model makes this comparison many times over. This second look spreads out: "animal" 41.3%, "cross" 22.5%. Five words left unlabelled share the last 13.5%. We picked the first look because its link is easy to see.
+The same model makes this comparison many times over. This second look spreads out: "animal" 41.3%, "cross" 22.5%. Five words left unlabelled share the last 13.5%. We picked the first look because its link is easy to see. It isn't a pronoun detector: it favours "animal" from several other words too.
 </Step>
 </Stage>
 
@@ -230,7 +230,7 @@ Many heads have no known job. **Induction heads** do: they find an earlier copy 
 
 ## What to take away
 
-Each token gathers information from the tokens before it, weighted by relevance. Then it is processed alone. Many layers repeat those two steps, and a list of numbers that began as "it" comes to describe a tired animal that didn't cross a street.
+Each token gathers information from the tokens before it, weighted by relevance. Then it is processed alone. Many layers repeat those two steps, and a list of numbers that began as "it" comes to describe an animal that didn't cross a street. "Tired" comes too late to change it: it can only affect the tokens from "tired" onwards.
 
 None of this was programmed as rules about grammar or animals. The queries, keys and values all come from learned numbers. The next chapter covers where those numbers come from, and why a model that has learned them can still be confidently wrong.
 

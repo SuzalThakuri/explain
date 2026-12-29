@@ -25,10 +25,15 @@ interface Stage {
   top: number;
   bottom: number;
   frame: Rect;
-  /** Active from one screen before the stage to one screen after it. */
+  /** Active from two and a half screens before the stage to as far after it. */
   near?: ScrollTrigger;
   wanted: boolean;
   loading: boolean;
+  failed: boolean;
+  /** Set after the first draw, signalled once the GPU has finished it. */
+  fence?: WebGLSync;
+  /** When the reader arrived, while there is nothing drawn to show them. */
+  waitingSince?: number;
   loaded?: Loaded;
   /** Eased progress; undefined until the stage is first shown. */
   progress?: number;
@@ -64,14 +69,17 @@ export function createEngine(elements: HTMLElement[]) {
   let raf = 0;
   let last = 0;
   let active: Stage | undefined;
+  /** The stage whose scene is on screen right now. */
+  let shown: Stage | undefined;
   let frozen: number | null = null;
   let slowFrames = 0;
+  const gl = renderer.getContext() as WebGL2RenderingContext;
   const target = { x: 0, y: 0 };
   const pointer = { x: 0, y: 0 };
 
   const stages: Stage[] = elements.map((el) => ({
     el, name: el.dataset.scene ?? '', steps: [...el.querySelectorAll<HTMLElement>('[data-step]')],
-    marks: [], top: 0, bottom: 0, frame: { x: 0, y: 0, w: 1, h: 1 }, wanted: false, loading: false, time: 0,
+    marks: [], top: 0, bottom: 0, frame: { x: 0, y: 0, w: 1, h: 1 }, wanted: false, loading: false, failed: false, time: 0,
   }));
 
   // --- layout -------------------------------------------------------------
@@ -123,13 +131,16 @@ export function createEngine(elements: HTMLElement[]) {
 
   // --- scenes -------------------------------------------------------------
 
+  const moduleFor = (s: Stage) => modules[`/src/chapters/${s.name.replace('/', '/scenes/')}.ts`];
+
   async function load(s: Stage) {
-    if (s.loaded || s.loading || s.el.hasAttribute('data-still')) return;
+    if (s.loaded || s.loading || s.failed) return;
     s.loading = true;
+    const image = s.el.querySelector<HTMLImageElement>('.poster');
+    if (image) image.loading = 'eager'; // it stands in if the reader gets here first
     const scene = new THREE.Scene();
     try {
-      const [slug, name] = s.name.split('/');
-      const load = modules[`/src/chapters/${slug}/scenes/${name}.ts`];
+      const load = moduleFor(s);
       if (!load) throw new Error('No scene file with this name');
       // Labels are drawn to textures, so the fonts have to be there first.
       const [module] = await Promise.all([
@@ -159,6 +170,8 @@ export function createEngine(elements: HTMLElement[]) {
     // While shaders compile the scene has to stay alive; load() calls back here when it is done.
     if (s.loading || !s.loaded) return;
     const { ctx, instance } = s.loaded;
+    if (s.fence) gl.deleteSync(s.fence);
+    s.fence = undefined;
     s.loaded = undefined;
     s.progress = undefined;
     s.time = 0;
@@ -169,6 +182,7 @@ export function createEngine(elements: HTMLElement[]) {
   /** Show this stage's poster and leave the rest of the page alone. */
   function fail(s: Stage, error: unknown) {
     console.error(`Scene "${s.name}" stopped, showing its poster`, error);
+    s.failed = true;
     s.el.toggleAttribute('data-still', true);
     s.loading = false;
     unload(s);
@@ -200,28 +214,66 @@ export function createEngine(elements: HTMLElement[]) {
     const top = scrollY;
     const bottom = top + innerHeight;
     const middle = top + innerHeight / 2;
-    let next: Stage | undefined;
+    const distance = (s: Stage) => Math.max(s.top - middle, middle - s.bottom);
+    const present = stages.filter((s) => s.bottom > s.top).sort((a, b) => distance(a) - distance(b));
+    const next = present.find((s) => s.top < bottom && s.bottom > top);
     for (const s of stages) {
-      const visible = s.bottom > s.top;
-      s.wanted = running && !lost && visible && !!s.near?.isActive;
-      if (s.wanted) load(s); else unload(s);
-      if (visible && s.top < bottom && s.bottom > top) {
-        const distance = (x: Stage) => Math.max(x.top - middle, middle - x.bottom);
-        if (!next || distance(s) < distance(next)) next = s;
-      }
+      s.wanted = running && !lost && s.bottom > s.top && !!s.near?.isActive;
+      if (!s.wanted) unload(s);
     }
-    if (next !== active && active) active.progress = undefined; // snap, don't replay, on return
+    // The stage being read goes first. The others wait their turn, so they don't slow it down.
+    if (next?.wanted) load(next);
+    if (!stages.some((s) => s.loading)) {
+      const ahead = present.find((s) => s.wanted && !s.loaded && !s.failed);
+      if (ahead) load(ahead);
+    }
+    if (next !== active && active) {
+      active.progress = undefined; // snap, don't replay, on return
+      active.waitingSince = undefined;
+      active.el.toggleAttribute('data-still', active.failed);
+    }
     active = next;
+  }
+
+  const undrawn = (s: Stage) => !!s.loaded && !s.loading && !s.fence;
+  const drawn = (s: Stage) => !!s.fence && gl.getSyncParameter(s.fence, gl.SYNC_STATUS) === gl.SIGNALED;
+
+  /** First draw, unseen. Compiles shadow shaders and uploads textures before anyone is looking. */
+  function warmUp(s: Stage) {
+    try {
+      render(s, scrollProgress(s), frozen ?? 0, 0);
+      s.fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)!;
+      gl.flush();
+    } catch (error) {
+      fail(s, error);
+    }
+  }
+
+  function hide() {
+    canvas.style.visibility = 'hidden';
+    shown = undefined;
+    last = 0;
   }
 
   function tick(now: number) {
     raf = 0;
     locate();
-    if (!active?.loaded || active.loading || !running || lost || document.hidden) {
-      canvas.style.visibility = 'hidden';
-      last = 0;
-      return; // wake() starts the loop again
+    if (!running || lost || document.hidden) return hide(); // wake() starts the loop again
+    const cold = active && undrawn(active) ? active : stages.find(undrawn);
+    if (cold) {
+      warmUp(cold);
+      wake();
     }
+    if (!active || active.failed) return hide();
+    if (!drawn(active)) {
+      hide();
+      active.waitingSince ??= now;
+      if (now - active.waitingSince > 150) active.el.toggleAttribute('data-still', true);
+      wake();
+      return;
+    }
+    active.waitingSince = undefined;
+    active.el.toggleAttribute('data-still', false);
     const s = active;
     const elapsed = last ? (now - last) / 1000 : 0;
     const dt = Math.min(elapsed, 0.05);
@@ -255,7 +307,8 @@ export function createEngine(elements: HTMLElement[]) {
     canvas.style.visibility = 'visible';
     canvas.style.opacity = String(Math.min(clamp01((h * 0.75 - from) / (h * 0.5)), clamp01((to - h * 0.25) / (h * 0.5))));
     canvas.style.clipPath = `inset(${Math.max(0, from)}px 0 ${Math.max(0, height - to)}px 0)`;
-    raf = requestAnimationFrame(tick);
+    shown = canvas.style.opacity === '0' ? undefined : s;
+    wake();
   }
 
   /** Trade resolution for speed once, for good, if a machine can't keep up. */
@@ -286,7 +339,7 @@ export function createEngine(elements: HTMLElement[]) {
   }, { passive: true });
   for (const s of stages) {
     s.near = ScrollTrigger.create({
-      trigger: s.el, start: 'top bottom+=100%', end: 'bottom top-=100%', onUpdate: wake, onToggle: wake,
+      trigger: s.el, start: 'top bottom+=250%', end: 'bottom top-=250%', onUpdate: wake, onToggle: wake,
     });
   }
   ScrollTrigger.addEventListener('refresh', measure);
@@ -297,7 +350,7 @@ export function createEngine(elements: HTMLElement[]) {
     root.toggleAttribute('data-still', true);
     refresh();
     locate();
-    canvas.style.visibility = 'hidden';
+    hide();
   });
   canvas.addEventListener('webglcontextrestored', () => {
     lost = false;
@@ -314,13 +367,15 @@ export function createEngine(elements: HTMLElement[]) {
     observer.observe(document.body);
     observer.observe(canvas);
     refresh();
+    // Fetch every scene file now; load() reports the ones that fail.
+    for (const s of stages) moduleFor(s)?.().catch(() => {});
   }
 
   function stop() {
     running = false;
     observer.disconnect();
     locate();
-    canvas.style.visibility = 'hidden';
+    hide();
     refresh();
   }
 
@@ -330,6 +385,8 @@ export function createEngine(elements: HTMLElement[]) {
     if (!s) throw new Error(`No stage "${name}" on this page`);
     const wasRunning = running;
     running = false; // keeps the loop from resizing or unloading underneath us
+    cancelAnimationFrame(raf); // including the frame already queued
+    raf = 0;
     s.wanted = true;
     await load(s);
     while (s.loading) await new Promise(requestAnimationFrame);
@@ -347,6 +404,8 @@ export function createEngine(elements: HTMLElement[]) {
     image.height = h;
     const g = image.getContext('2d')!;
     g.drawImage(canvas, 0, 0);
+    const pixels = new Uint32Array(g.getImageData(0, 0, w, h).data.buffer);
+    const blank = pixels.every((pixel) => pixel === pixels[0]);
     g.globalCompositeOperation = 'destination-in';
     for (const [x, y] of [[w, 0], [0, h]] as const) {
       const edge = g.createLinearGradient(0, 0, x, y);
@@ -356,18 +415,20 @@ export function createEngine(elements: HTMLElement[]) {
     }
     running = wasRunning;
     measure();
+    if (blank) throw new Error(`Scene "${name}" drew nothing`);
     return image.toDataURL('image/webp', 0.86);
   }
 
   const api = {
-    get active() { return active?.loaded ? active.name : null; },
-    get progress() { return active?.progress ?? null; },
+    /** The scene on screen: drawn, finished by the GPU and visible. Null while a poster stands in. Wait on this. */
+    get active() { return shown?.name ?? null; },
+    get progress() { return shown?.progress ?? null; },
     frames: 0,
     frameMs: 0,
     /** Fix `time` so two pictures of the same scroll position match; null lets it run. */
     freeze(time: number | null) { frozen = time; },
     memory: () => ({ ...renderer.info.memory }),
-    gl: () => renderer.getContext(),
+    gl: () => gl,
     poster,
   };
   (window as unknown as { __engine: typeof api }).__engine = api;
