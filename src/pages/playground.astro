@@ -16,10 +16,10 @@ const patterns = [
 <Base title="Workflow playground" track="agentic" description="Send something through six AI workflows and watch what each step receives, produces and decides.">
   <div class="playground">
     <h1>Workflow playground</h1>
-    <p class="intro">Pick a workflow and send something through it. Watch what each step receives, what it produces and why it goes where it goes. These runs are simulated: the text was written in advance and no model is called.</p>
+    <p class="intro">Pick a workflow and watch what each step receives and produces. These runs are simulated: the text was written in advance and no model is called.</p>
 
     <fieldset class="picker">
-      <legend>Workflow</legend>
+      <legend class="visually-hidden">Workflow</legend>
       {patterns.map((p, i) => (
         <label><input type="radio" name="workflow" value={p.id} checked={i === 0} /><span>{p.name}</span></label>
       ))}
@@ -35,11 +35,10 @@ const patterns = [
 </Base>
 
 <style>
-  .playground { max-width: 88rem; padding: 2.5rem var(--gutter) 5rem; }
-  h1 { font-size: clamp(2.25rem, 5vw, 4rem); margin: 0 0 1rem; }
-  .intro, .use { max-width: 65ch; font-size: 1.125rem; line-height: 1.55; margin: 0 0 1.5rem; }
-  .picker { border: 0; padding: 0; margin: 0 0 1.5rem; display: flex; flex-wrap: wrap; gap: .5rem; }
-  legend { padding: 0; margin-bottom: .5rem; font-weight: 700; }
+  .playground { max-width: 88rem; padding: 1.25rem var(--gutter) 5rem; }
+  h1 { font-size: clamp(2rem, 3.4vw, 2.75rem); margin: 0 0 .5rem; }
+  .intro, .use { font-size: 1.125rem; line-height: 1.4; margin: 0 0 .75rem; text-wrap: pretty; }
+  .picker { border: 0; padding: 0; margin: 0 0 .75rem; display: flex; flex-wrap: wrap; gap: .5rem; }
   label { position: relative; cursor: pointer; }
   input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
   label span { display: flex; align-items: center; min-height: 2.75rem; padding: 0 .9rem; border: 1px solid var(--muted); border-radius: .25rem; }

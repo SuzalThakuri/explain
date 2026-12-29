@@ -1,10 +1,11 @@
 ---
-/** `scene` is the file name in this chapter's scenes folder. `alt` describes the still picture. */
+/** `scene` is the file name in this chapter's scenes folder. `alt` describes the picture. It is hidden text, not the poster's alt, so it is read once whether the canvas or the poster shows. */
 interface Props { scene: string; alt?: string }
 const { scene, alt = '' } = Astro.props;
 const id = scene.includes('/') ? scene : `${Astro.params.slug}/${scene}`;
 ---
 <section class="stage" data-stage data-scene={id}>
-  <img class="poster" src={`/posters/${id.replace('/', '--')}.webp`} alt={alt} loading="lazy" />
+  <img class="poster" src={`/posters/${id.replace('/', '--')}.webp`} alt="" loading="lazy" />
+  {alt && <p class="visually-hidden">Picture: {alt}</p>}
   <div class="steps"><slot /></div>
 </section>

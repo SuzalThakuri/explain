@@ -32,8 +32,6 @@ interface Stage {
   failed: boolean;
   /** Set after the first draw, signalled once the GPU has finished it. */
   fence?: WebGLSync;
-  /** When the reader arrived, while there is nothing drawn to show them. */
-  waitingSince?: number;
   loaded?: Loaded;
   /** Eased progress; undefined until the stage is first shown. */
   progress?: number;
@@ -73,6 +71,9 @@ export function createEngine(elements: HTMLElement[]) {
   let shown: Stage | undefined;
   let frozen: number | null = null;
   let slowFrames = 0;
+  let lastInput = 0;
+  /** Speed of idle motion, 0 to 1. Runs down when the reader stops moving, so nothing moves for long by itself. */
+  let idle = 1;
   const gl = renderer.getContext() as WebGL2RenderingContext;
   const target = { x: 0, y: 0 };
   const pointer = { x: 0, y: 0 };
@@ -142,17 +143,17 @@ export function createEngine(elements: HTMLElement[]) {
     try {
       const load = moduleFor(s);
       if (!load) throw new Error('No scene file with this name');
-      // Labels are drawn to textures, so the fonts have to be there first.
+      // Labels are drawn to textures, so the fonts have to be there first. 'a' asks for the Latin files only.
       const [module] = await Promise.all([
         load(),
-        document.fonts.load('600 40px "Atkinson Hyperlegible Next Variable"'),
-        document.fonts.load('700 40px "Anybody Variable"'),
+        document.fonts.load('600 40px "Atkinson Hyperlegible Next Variable"', 'a'),
+        document.fonts.load('700 40px "Anybody Variable"', 'a'),
       ]);
       scene.environment = environment.texture;
       const camera = new THREE.PerspectiveCamera(30, 1, 0.5, 200);
       const colors = Object.fromEntries(Object.entries(COLORS).map(([k, v]) => [k, new THREE.Color(v)])) as SceneContext['colors'];
       const track = root.dataset.track === 'agentic' ? 'agentic' : 'genai';
-      const ctx: SceneContext = { scene, camera, quality, colors, accent: colors[track].clone(), aspect: () => camera.aspect };
+      const ctx: SceneContext = { scene, camera, quality, colors, accent: colors[track].clone() };
       const instance = module.default(ctx);
       fit(camera, s.frame, width, height);
       s.loaded = { ctx, instance, poster: module.posterProgress ?? 0.6 };
@@ -172,6 +173,7 @@ export function createEngine(elements: HTMLElement[]) {
     const { ctx, instance } = s.loaded;
     if (s.fence) gl.deleteSync(s.fence);
     s.fence = undefined;
+    markDrawn(s, false);
     s.loaded = undefined;
     s.progress = undefined;
     s.time = 0;
@@ -179,11 +181,16 @@ export function createEngine(elements: HTMLElement[]) {
     disposeTree(ctx.scene);
   }
 
-  /** Show this stage's poster and leave the rest of the page alone. */
+  /** Until a stage is drawn its poster stands in. */
+  function markDrawn(s: Stage, yes: boolean) {
+    s.el.toggleAttribute('data-drawn', yes);
+    s.el.toggleAttribute('data-still', !yes);
+  }
+
+  /** Leave this stage to its poster and the rest of the page alone. */
   function fail(s: Stage, error: unknown) {
     console.error(`Scene "${s.name}" stopped, showing its poster`, error);
     s.failed = true;
-    s.el.toggleAttribute('data-still', true);
     s.loading = false;
     unload(s);
     ScrollTrigger.refresh();
@@ -227,16 +234,12 @@ export function createEngine(elements: HTMLElement[]) {
       const ahead = present.find((s) => s.wanted && !s.loaded && !s.failed);
       if (ahead) load(ahead);
     }
-    if (next !== active && active) {
-      active.progress = undefined; // snap, don't replay, on return
-      active.waitingSince = undefined;
-      active.el.toggleAttribute('data-still', active.failed);
-    }
+    if (next !== active && active) active.progress = undefined; // snap, don't replay, on return
     active = next;
   }
 
   const undrawn = (s: Stage) => !!s.loaded && !s.loading && !s.fence;
-  const drawn = (s: Stage) => !!s.fence && gl.getSyncParameter(s.fence, gl.SYNC_STATUS) === gl.SIGNALED;
+  const drawn = (s: Stage) => s.el.hasAttribute('data-drawn');
 
   /** First draw, unseen. Compiles shadow shaders and uploads textures before anyone is looking. */
   function warmUp(s: Stage) {
@@ -260,20 +263,13 @@ export function createEngine(elements: HTMLElement[]) {
     locate();
     if (!running || lost || document.hidden) return hide(); // wake() starts the loop again
     const cold = active && undrawn(active) ? active : stages.find(undrawn);
-    if (cold) {
-      warmUp(cold);
-      wake();
+    if (cold) warmUp(cold);
+    for (const s of stages) {
+      if (!s.fence || drawn(s)) continue;
+      if (gl.getSyncParameter(s.fence, gl.SYNC_STATUS) === gl.SIGNALED) markDrawn(s, true);
+      else wake();
     }
-    if (!active || active.failed) return hide();
-    if (!drawn(active)) {
-      hide();
-      active.waitingSince ??= now;
-      if (now - active.waitingSince > 150) active.el.toggleAttribute('data-still', true);
-      wake();
-      return;
-    }
-    active.waitingSince = undefined;
-    active.el.toggleAttribute('data-still', false);
+    if (!active || !drawn(active)) return hide(); // load() and the loop above wake us when that changes
     const s = active;
     const elapsed = last ? (now - last) / 1000 : 0;
     const dt = Math.min(elapsed, 0.05);
@@ -287,10 +283,15 @@ export function createEngine(elements: HTMLElement[]) {
     const goal = scrollProgress(s);
     s.progress = s.progress === undefined || Math.abs(goal - s.progress) < 1e-4
       ? goal : s.progress + (goal - s.progress) * (1 - Math.exp(-dt * 9));
-    s.time += dt;
+    const awake = now - lastInput < 5000 ? 1 : 0;
+    idle += (awake - idle) * (1 - Math.exp(-dt * 2.5));
+    if (!awake && idle < 0.01) idle = 0;
+    s.time += dt * idle;
     const follow = 1 - Math.exp(-dt * 5);
-    pointer.x += (target.x - pointer.x) * follow;
-    pointer.y += (target.y - pointer.y) * follow;
+    for (const axis of ['x', 'y'] as const) {
+      const rest = target[axis] - pointer[axis];
+      pointer[axis] = Math.abs(rest) < 1e-3 ? target[axis] : pointer[axis] + rest * follow;
+    }
 
     try {
       render(s, s.progress, frozen ?? s.time, dt);
@@ -308,7 +309,9 @@ export function createEngine(elements: HTMLElement[]) {
     canvas.style.opacity = String(Math.min(clamp01((h * 0.75 - from) / (h * 0.5)), clamp01((to - h * 0.25) / (h * 0.5))));
     canvas.style.clipPath = `inset(${Math.max(0, from)}px 0 ${Math.max(0, height - to)}px 0)`;
     shown = canvas.style.opacity === '0' ? undefined : s;
-    wake();
+    // At rest the last picture stays up and the loop stops, until input or a resize wakes it.
+    if (awake || idle || s.progress !== goal || pointer.x !== target.x || pointer.y !== target.y || stages.some(undrawn)) wake();
+    else last = 0;
   }
 
   /** Trade resolution for speed once, for good, if a machine can't keep up. */
@@ -332,14 +335,20 @@ export function createEngine(elements: HTMLElement[]) {
 
   document.addEventListener('levelchange', refresh);
   document.addEventListener('visibilitychange', wake);
+  const input = () => {
+    lastInput = performance.now();
+    wake();
+  };
+  addEventListener('scroll', input, { passive: true });
   addEventListener('pointermove', (e) => {
     if (e.pointerType === 'touch') return;
+    input();
     target.x = (e.clientX / innerWidth) * 2 - 1;
     target.y = 1 - (e.clientY / innerHeight) * 2;
   }, { passive: true });
   for (const s of stages) {
     s.near = ScrollTrigger.create({
-      trigger: s.el, start: 'top bottom+=250%', end: 'bottom top-=250%', onUpdate: wake, onToggle: wake,
+      trigger: s.el, start: 'top bottom+=250%', end: 'bottom top-=250%', onToggle: wake,
     });
   }
   ScrollTrigger.addEventListener('refresh', measure);
@@ -363,6 +372,9 @@ export function createEngine(elements: HTMLElement[]) {
   function start() {
     if (running) return;
     running = true;
+    lastInput = performance.now();
+    // From here each stage shows its own poster until it is drawn. The page started out showing all of them.
+    for (const s of stages) markDrawn(s, false);
     root.toggleAttribute('data-still', lost);
     observer.observe(document.body);
     observer.observe(canvas);
@@ -373,14 +385,15 @@ export function createEngine(elements: HTMLElement[]) {
 
   function stop() {
     running = false;
+    root.toggleAttribute('data-still', true);
     observer.disconnect();
     locate();
     hide();
     refresh();
   }
 
-  /** Render one stage alone, at its poster moment, as a WebP data URL with soft edges. */
-  async function poster(name: string) {
+  /** Render one stage alone, at its poster moment or another, as a WebP data URL with soft edges. */
+  async function poster(name: string, progress?: number) {
     const s = stages.find((x) => x.name === name);
     if (!s) throw new Error(`No stage "${name}" on this page`);
     const wasRunning = running;
@@ -397,7 +410,7 @@ export function createEngine(elements: HTMLElement[]) {
     fit(s.loaded.ctx.camera, { x: 0, y: 0, w, h }, w, h);
     pointer.x = pointer.y = 0;
     renderer.setClearColor(COLORS.ground, 1);
-    render(s, s.loaded.poster, 2, 0);
+    render(s, progress ?? s.loaded.poster, 2, 0);
     renderer.setClearColor(0, 0);
     const image = document.createElement('canvas');
     image.width = w;
@@ -426,7 +439,7 @@ export function createEngine(elements: HTMLElement[]) {
     frames: 0,
     frameMs: 0,
     /** Fix `time` so two pictures of the same scroll position match; null lets it run. */
-    freeze(time: number | null) { frozen = time; },
+    freeze(time: number | null) { frozen = time; wake(); },
     memory: () => ({ ...renderer.info.memory }),
     gl: () => gl,
     poster,

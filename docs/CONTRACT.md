@@ -24,7 +24,7 @@ The site is a machine being taken apart. Spend boldness on the 3D scenes and dis
 - `[slug].astro` maps over `chapters`, lazily loads `/src/chapters/<slug>/index.mdx` with a NON-eager import.meta.glob (missing chapter = "being written" page, so one broken chapter never breaks others). Passes MDX components so chapters need no imports:
   - `<Stage scene="name">` with `<Step>` children: pinned-scene section. Markup only: `<section data-stage data-scene="slug/name">`, steps `<div data-step>`; includes a poster `<img>` from `/posters/<slug>--<name>.webp` shown only in still mode. Steps scroll over the scene, in a readable column at one side (bottom on phones).
   - `<Level is="beginner|builder|deep">`: additive layers. Beginner shows beginner only; Builder adds builder; Deep dive adds all. Content outside any Level always shows.
-  - `<Cite id="..."/>` numbered link to a source; `<Sources ids={[...]}/>` list. Data: src/data/sources-genai.json and sources-agentic.json, `[{id,title,author,year,url}]`.
+  - `<Cite id="..."/>` numbered link to a source; `<Sources />` list of everything cited. Data: src/data/sources-genai.json and sources-agentic.json, `[{id,title,author,year,url}]`.
   - `<Aside title="...">` for notes and misconceptions. Also passes through `<Flow>`.
 - Level switch in the header: accessible radio group; persists in localStorage `level`; sets `<html data-level>` before paint; dispatches `document` event `levelchange` after the change.
 - Header, chapter nav, previous/next, reading progress, skip link, focus styles. index.astro belongs to the home builder later; leave a plain chapter list there.
@@ -84,7 +84,7 @@ Short text.
 </Aside>
 <Sources />
 ```
-- The page supplies the h1: start at ##, use ### in steps and Levels. Levels take beginner, builder or deep and also work inside a Step. `<Sources />` lists everything cited. Put `<Cite>` in index.mdx itself. Formulas: `<math display="block">` MathML.
+- The page supplies the h1: start at ##, use ## for step headings in a first stage that has no ## before it, and ### in other steps and Levels. Levels take beginner, builder or deep and also work inside a Step. `<Sources />` lists everything cited. Put `<Cite>` in index.mdx itself. Formulas: `<math display="block">` MathML.
 - Open with a paragraph and go into the first Stage fast. 2 or 3 stages per chapter, 3-5 steps each, step text under 45 words. Between them, sections of real explanation with Builder and Deep dive layers. The Beginner layer alone must make complete sense; so must Builder. End with what to take away and a lead into the next chapter, then Sources.
 - Each scene is specific to its idea and shows something words can't. Don't reuse the lab's tray-and-blocks composition; vary form and camera between scenes. No decorative scenes.
 - Scenes: default-export create(ctx) returning { update(frame) }; pure function of the frame. Step k starts at exactly k/steps; text is centred at stepProgress 0.5 (about 0.85 in the last step), so finish moves by then. Keep the subject inside a square view at your fov. Instance repeated objects; aim under 100 draw calls. Honour quality 'low'.

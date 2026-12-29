@@ -7,28 +7,28 @@ That choice settles most of what follows: what a job costs, how long it takes, a
 <Stage scene="runs" alt="Two groups of threads with a bead for each model call. The workflow: a cable that splits into three fixed branches. The agent: twenty threads tangling in different directions and ending in different places.">
 <Step>
 
-### One call
+## One call
 
 Each thread is one run of the same job, and each bead is one model call. Here are 20 runs of a single call. They all take the same route, so they look like one cable.
 
 </Step>
 <Step>
 
-### A workflow
+## A workflow
 
 Now code sorts the job after the first call and sends it down one of three branches. Runs differ, but only between routes you built. You can test every one of them.
 
 </Step>
 <Step>
 
-### An agent
+## An agent
 
 Here the model picks each move. No two runs match. That is useful when nobody could have drawn the route beforehand, and it is why agents are harder to test.
 
 </Step>
 <Step>
 
-### Pull the threads straight
+## Pull the threads straight
 
 Length is now cost. One call costs the same every time. The workflow has two known prices. The agent could cost anything up to the limit you set, where three runs were stopped.
 

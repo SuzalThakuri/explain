@@ -92,15 +92,6 @@ const levels = [
 </Base>
 
 <script>
-  // The opening picture stands in for the scene until the scene is drawing.
-  const stage = document.querySelector('.home .stage')!;
-  const engine = () => (window as unknown as { __engine?: { progress: number | null } }).__engine;
-  const wait = setInterval(() => {
-    if (engine()?.progress == null) return;
-    clearInterval(wait);
-    stage.classList.add('ready');
-  }, 50);
-
   // The level switch in the header owns this setting; these radios only drive it.
   const radio = (scope: string, value?: string) => document.querySelector<HTMLInputElement>(`${scope} [value="${value}"]`)!;
   radio('.levels', document.documentElement.dataset.level).checked = true;
@@ -129,7 +120,8 @@ const levels = [
     height: min(100svh - 4rem, var(--free)); left: calc(var(--gutter) - 1.5rem + var(--column) + 2vw + var(--free) / 2);
     top: calc(50svh - var(--header) + 2rem); translate: -50% -50%; transition: opacity 0.3s, visibility 0.3s;
   }
-  :global(html:not([data-still])) .home :global(.stage.ready:not([data-still]) .poster) { opacity: 0; visibility: hidden; }
+  /* The opening picture stands in for the scene until the scene is drawing. */
+  :global(html:not([data-still])) .home :global(.stage[data-drawn] .poster) { opacity: 0; visibility: hidden; }
   .still { display: none; left: calc(100% + 1vw); top: 50%; translate: 0 -50%; width: min(56vw, 60rem); }
   :global(:is([data-still], html:not([data-js]))) .still { display: block; }
 
@@ -212,8 +204,13 @@ const levels = [
     .start a { min-height: 10rem; }
   }
   @media (prefers-reduced-motion: no-preference) {
-    .message { animation: travel 5s ease-in-out infinite; }
+    /* Moves with the scroll, so it never runs on by itself. */
+    @supports (animation-timeline: view()) {
+      .play svg { view-timeline: --play; }
+      /* Longhands: the minifier drops the shorthand when the timeline has a name. */
+      .message { animation-name: travel; animation-timing-function: linear; animation-fill-mode: both; animation-timeline: --play; animation-range: entry 100% exit 0%; }
+    }
   }
   @media (prefers-reduced-motion: reduce) { .home * { transition: none; } }
-  @keyframes travel { from { offset-distance: 0%; } 80%, to { offset-distance: 100%; } }
+  @keyframes travel { from { offset-distance: 0%; } to { offset-distance: 100%; } }
 </style>

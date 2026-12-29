@@ -31,8 +31,8 @@ const create: CreateScene = (ctx) => {
     column.setMatrixAt(i, taken ? at.makeScale(0, 0, 0) : at.makeTranslation(0, TALL / 2 - ((i + 0.5) / DISCS) * TALL, 0));
   }
   const stack = new THREE.Group();
-  const first = label('row 0', { size: 0.42, color: colors.muted });
-  const last = label('row 50,256', { size: 0.42, color: colors.muted });
+  const first = label('row 0', { size: 0.58, color: colors.muted });
+  const last = label('row 50,256', { size: 0.58, color: colors.muted });
   first.center.set(0, 0.5);
   last.center.set(0, 0.5);
   first.position.set(RADIUS + 0.35, TALL / 2 - 0.05, 0);
@@ -61,7 +61,7 @@ const create: CreateScene = (ctx) => {
     bars.castShadow = true;
     bars.frustumCulled = false;
     const title = textPlane(name, { size: 1.05, color: r ? colors.text : accent, weight: 700 });
-    const number = textPlane(String(id), { size: 0.5, color: colors.muted });
+    const number = textPlane(String(id), { size: 0.62, color: colors.muted });
     title.position.set(0, 0.2, 0.05);
     number.position.set(0, -0.48, 0.05);
     group.add(disc, bars, title, number);
@@ -105,14 +105,14 @@ const create: CreateScene = (ctx) => {
     scene.add(sprite);
     return sprite;
   };
-  const catTag = tag('cat, row 3797', 0.36, accent);
-  const dogTag = tag('dog, row 3290', 0.36, colors.text, false);
+  const catTag = tag('cat 3797', 0.5, accent);
+  const dogTag = tag('dog 3290', 0.5, colors.text, false);
   const samples = [80, 265, 470].map((i) => {
     // Nearest strong value, so the label has something to point at.
     let best = i;
     for (let k = i; k < i + 40; k++) if (Math.abs(cat[k]!) > Math.abs(cat[best]!)) best = k;
     const turn = ((best + 0.5) / N) * Math.PI * 2;
-    const sprite = label(`no. ${best + 1}: ${(cat[best]! / 10000).toFixed(2).replace('-', '\u2212')}`, { size: 0.36, color: colors.text });
+    const sprite = label((cat[best]! / 10000).toFixed(2).replace('-', '\u2212'), { size: 0.6, color: colors.text });
     const away = RIM + 1.75;
     sprite.center.set(Math.sin(turn) > 0 ? 0 : 1, 0.5);
     sprite.position.set(Math.sin(turn) * away, Math.cos(turn) * away, 0.2);
@@ -121,10 +121,14 @@ const create: CreateScene = (ctx) => {
   });
   const marked = new Set(samples.map(({ best }) => best));
   const scores = [dogRing, truckRing].map((ring) => {
-    const sprite = label(`${ring.total} of ${N} agree`, { size: 0.52, color: accent, weight: 700 });
+    const sprite = label(`${ring.total} of ${N} agree`, { size: 0.6, color: accent, weight: 700 });
     scene.add(sprite);
     return sprite;
   });
+
+  const chance = label('two random tokens: about 437', { size: 0.58, color: colors.text });
+  chance.position.set(0, -5.6, 0.2);
+  scene.add(chance);
 
   const look = new THREE.Vector3();
 
@@ -148,14 +152,16 @@ const create: CreateScene = (ctx) => {
       catRing.group.rotation.set(lerp(-Math.PI / 2, 0, turnUp), 0, Math.sin(time * 0.3) * 0.015 * turnUp);
       catRing.group.scale.set(lerp(lerp(small, 1, turnUp), 0.6, three), lerp(lerp(small, 1, turnUp), 0.6, three), thin);
       catDisc.color.lerpColors(accent, casing.color, turnUp);
-      catRing.title.material.opacity = catRing.number.material.opacity = range(turnUp, 0.4, 0.9);
+      catRing.title.material.opacity = range(turnUp, 0.4, 0.9);
+      catRing.number.material.opacity = range(turnUp, 0.4, 0.9) * (1 - three); // too small to read once there are three
 
       // Dog's disc sits a few hundred rows above. It only peeks out, then returns later as a full ring.
       const later = three > 0;
       dogRing.group.position.set(later ? lerp(-9, -2.55, three) : -out * 1.5, later ? -2 : y1 + sink, later ? 0 : out * 1.1);
       dogRing.group.rotation.set(later ? 0 : -Math.PI / 2, later ? (1 - three) * 1.2 : 0, 0);
       dogRing.group.scale.set(later ? 0.6 * three : small, later ? 0.6 * three : small, later ? 1 : 0.4);
-      dogRing.title.visible = dogRing.number.visible = later;
+      dogRing.title.visible = later;
+      dogRing.number.visible = truckRing.number.visible = false;
       truckRing.group.visible = later;
       truckRing.group.position.set(lerp(9, 2.55, three), -2, 0);
       truckRing.group.rotation.y = (1 - three) * -1.2;
@@ -175,6 +181,8 @@ const create: CreateScene = (ctx) => {
         sprite.position.set(i ? 2.55 : -2.55, -4.65, 0.2);
         sprite.material.opacity = range(p, 0.88, 0.91);
       });
+
+      chance.material.opacity = range(p, 0.9, 0.93);
 
       // Camera: the full column, down onto the open drawer, then square on to read the rim.
       const close = range(p, 0.16, 0.33);

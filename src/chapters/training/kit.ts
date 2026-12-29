@@ -32,25 +32,23 @@ export function solid(geometry: THREE.BufferGeometry, material: THREE.Material) 
 }
 
 /** Text that nothing in the scene may cover, on a dark backing so it reads over busy ground. */
-export function onTop<T extends THREE.Sprite>(sprite: T, backing?: THREE.ColorRepresentation) {
+export function onTop<T extends THREE.Sprite>(sprite: T, backing: THREE.ColorRepresentation) {
   sprite.material.depthTest = false;
   sprite.renderOrder = 10;
-  if (backing !== undefined) {
-    const map = sprite.material.map!;
-    const canvas = map.image as HTMLCanvasElement;
-    const pad = canvas.height * 0.22;
-    const plate = document.createElement('canvas');
-    plate.width = canvas.width + pad * 2;
-    plate.height = canvas.height;
-    const g = plate.getContext('2d')!;
-    g.fillStyle = `#${new THREE.Color(backing).getHexString()}`;
-    g.globalAlpha = 0.86;
-    g.roundRect(0, 0, plate.width, plate.height, pad * 0.6);
-    g.fill();
-    g.globalAlpha = 1;
-    g.drawImage(canvas, pad, 0);
-    map.image = plate;
-    sprite.scale.x *= plate.width / canvas.width;
-  }
+  const map = sprite.material.map!;
+  const canvas = map.image as HTMLCanvasElement;
+  const pad = canvas.height * 0.22;
+  const plate = document.createElement('canvas');
+  plate.width = canvas.width + pad * 2;
+  plate.height = canvas.height;
+  const g = plate.getContext('2d')!;
+  g.fillStyle = `#${new THREE.Color(backing).getHexString()}`;
+  g.globalAlpha = 0.86;
+  g.roundRect(0, 0, plate.width, plate.height, pad * 0.6);
+  g.fill();
+  g.globalAlpha = 1;
+  g.drawImage(canvas, pad, 0);
+  map.image = plate;
+  sprite.scale.x *= plate.width / canvas.width;
   return sprite;
 }

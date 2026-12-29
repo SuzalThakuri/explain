@@ -4,5 +4,9 @@ interface Props { id: string }
 const { id } = Astro.props;
 const number = citedIds(Astro.params.slug).indexOf(id) + 1 || '?';
 const source = findSource(id);
+
+// The first use on the page takes the plain id, which "Back to text" in Sources points at.
+const used = ((Astro.locals as { cites?: Record<string, number> }).cites ??= {});
+const use = (used[id] = (used[id] ?? 0) + 1);
 ---
-&NoBreak;<a class="cite" href={`#source-${id}`} aria-label={`Source ${number}: ${source?.title ?? id}`}>{number}</a>
+&NoBreak;<a class="cite" id={`cite-${id}${use > 1 ? `-${use}` : ''}`} href={`#source-${id}`} aria-label={`Source ${number}: ${source?.title ?? id}`}>{number}</a>

@@ -4,27 +4,27 @@ A language model starts with the same problem. In the last chapter each token be
 
 <Stage scene="stairs" alt="The sentence as a staircase with one token on each step. A thick yellow pipe runs from the word animal down to the word it, and much thinner pipes run from the other earlier words.">
 <Step>
-### One token on each stair
+## One token on each stair
 
 The sentence runs from top to bottom, cut into twelve tokens. We'll follow one of them, "it". On its own it could stand for almost anything.
 </Step>
 <Step>
-### "it" looks back up
+## "it" looks back up
 
 It is compared with every token before it, and with itself. The words below, "was too tired", are hidden: a model that writes one token at a time must work from what came before.<Cite id="vaswani-2017" />
 </Step>
 <Step>
-### Each word gets a share
+## Each word gets a share
 
 The more relevant a word seems, the bigger its share, and all the shares add up to 100%. Here "animal" gets 84.6%. These are real numbers from GPT-2 small, a model from 2019.<Cite id="gpt2-weights" />
 </Step>
 <Step>
-### Information flows down
+## Information flows down
 
 "it" now takes in information from each word, in those proportions. We've drawn the information as colour. "it" turns mostly the colour of "animal", with traces of everything else.
 </Step>
 <Step>
-### Another look, another answer
+## Another look, another answer
 
 The same model makes this comparison many times over. This second look spreads out: "animal" 41.3%, "cross" 22.5%. Five words left unlabelled share the last 13.5%. We picked the first look because its link is easy to see. It isn't a pronoun detector: it favours "animal" from several other words too.
 </Step>

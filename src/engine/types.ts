@@ -5,14 +5,15 @@ export type ColorName = 'ground' | 'surface' | 'line' | 'text' | 'muted' | 'gena
 export interface SceneContext {
   /** Already has a studio environment map, so Standard/Physical materials are lit before you add a light. */
   scene: THREE.Scene;
-  /** Yours to move. The engine sets aspect and view offset, and updates the projection for you. */
+  /**
+   * Yours to move. The engine sets aspect and view offset, and updates the projection for you.
+   * Its view is the area clear of text and never narrower than square, so what fits a square view always fits.
+   */
   camera: THREE.PerspectiveCamera;
   quality: 'high' | 'low';
   /** The current track's colour. */
   accent: THREE.Color;
   colors: Record<ColorName, THREE.Color>;
-  /** Width / height of the area clear of text. Always >= 1, so anything that fits a square view always fits. */
-  aspect: () => number;
 }
 
 export interface Frame {
@@ -20,7 +21,7 @@ export interface Frame {
   progress: number;
   step: number;
   stepProgress: number;
-  /** Seconds since the stage appeared. For idle motion only. */
+  /** Seconds since the stage appeared, for idle motion only. Runs down to a stop 5s after the last scroll or pointer move. */
   time: number;
   dt: number;
   /** -1..1 on each axis, y up. Stays 0,0 on touch screens. */

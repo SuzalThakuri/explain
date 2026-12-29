@@ -51,6 +51,18 @@ const components = { Stage, Step, Level, Cite, Sources, Aside, Flow, h2: Heading
   addEventListener('scroll', update, { passive: true });
   addEventListener('resize', update);
   document.addEventListener('levelchange', update);
+
+  // Name each scrolling table and formula after the heading it sits under.
+  const headings = [...document.querySelectorAll('.prose :is(h1, h2, h3, h4)')];
+  const names = new Map<string, number>();
+  for (const box of document.querySelectorAll('.prose .scroll[role=region]')) {
+    const heading = headings.findLast((h) => h.compareDocumentPosition(box) & Node.DOCUMENT_POSITION_FOLLOWING
+      && (h.closest('[data-for]')?.contains(box) ?? true));
+    if (!heading) continue;
+    const name = `${box.ariaLabel}: ${(heading.querySelector('.widen') ?? heading).textContent!.trim()}`;
+    names.set(name, (names.get(name) ?? 0) + 1);
+    box.ariaLabel = names.get(name)! > 1 ? `${name}, ${names.get(name)}` : name;
+  }
 </script>
 
 <style>

@@ -1,15 +1,26 @@
 ---
 import { citedIds, findSource } from './citations';
-/** Lists everything the chapter cites, then any extra ids given here. */
-interface Props { ids?: string[] }
-const ids = [...new Set([...citedIds(Astro.params.slug), ...(Astro.props.ids ?? [])])];
 ---
 <section class="sources" aria-labelledby="sources">
   <h2 id="sources">Sources</h2>
   <ol>
-    {ids.map((id) => {
+    {citedIds(Astro.params.slug).map((id, i) => {
       const s = findSource(id);
-      return <li id={`source-${id}`} tabindex="-1">{s ? <><a href={s.url}>{s.title}</a><br />{[s.author, s.year].filter(Boolean).join(', ')}</> : `Source details missing (${id})`}</li>;
+      return <li id={`source-${id}`} tabindex="-1">{s ? <><a href={s.url}>{s.title}</a><br />{[s.author, s.year].filter(Boolean).join(', ')}</> : `Source details missing (${id})`} <a class="back" href={`#cite-${id}`} aria-label={`Back to text from source ${i + 1}`}>Back to text</a></li>;
     })}
   </ol>
 </section>
+
+<script>
+  // Point each link at the first citation the current reading level shows, or hide it if there is none.
+  const aim = () => {
+    for (const back of document.querySelectorAll<HTMLAnchorElement>('.back')) {
+      const source = back.closest('li')!.id;
+      const cite = [...document.querySelectorAll(`.cite[href="#${source}"]`)].find((el) => el.getClientRects().length);
+      back.hidden = !cite;
+      if (cite) back.hash = cite.id;
+    }
+  };
+  aim();
+  document.addEventListener('levelchange', aim);
+</script>

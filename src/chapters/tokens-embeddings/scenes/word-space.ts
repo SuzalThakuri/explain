@@ -20,6 +20,8 @@ const FLOOR = -5.6;
 const WALL = -4.4;
 const BALL = 0.18;
 const CAT = 0, APPLE = 14;
+/** Labels that would collide in the first and last wide views. Their markers stay. */
+const CROWDED_FIRST = [7, 10], CROWDED_LAST = [3, 5, 6, 7, 9];
 
 export const posterProgress = 0.5;
 
@@ -37,11 +39,11 @@ const create: CreateScene = (ctx) => {
   const pins = boxes(WORDS.length, new THREE.MeshStandardMaterial({ color: '#4C7F8A', roughness: 0.6 }), [0.03, 1, 0.03], 0.008);
   scene.add(balls, pins);
   const names = WORDS.map(([word, , , , dx]) => {
-    const name = label(word, { size: 0.5, color: colors.text, weight: 620 });
+    const name = label(word, { size: 1, color: colors.text, weight: 620 });
     name.center.set(0.5 - dx * 0.5, 0.5);
     name.material.depthTest = false; // pins and lines never cross a word
     scene.add(name);
-    return name;
+    return Object.assign(name, { wide: name.scale.x });
   });
 
   // --- the wall everything is pressed onto, and the depth each word loses on the way ---
@@ -84,6 +86,9 @@ const create: CreateScene = (ctx) => {
       const pair = range(p, 0.66, 0.71);
       const undo = range(p, 0.79, 0.88);
 
+      const shot = shots[0]!.map((v, k) => shots.slice(1).reduce((now, next, s) => lerp(now, next[k]!, range(p, 0.2 * (s + 1) - 0.05, 0.2 * (s + 1) + 0.085)), v)) as Shot;
+      const size = lerp(0.2, 0.66, shot[3] / 25); // labels stay readable from far and modest up close
+
       at.forEach((home, i) => {
         const z = lerp(home.z, WALL, press * (1 - undo));
         const flat = press * (1 - undo);
@@ -100,10 +105,14 @@ const create: CreateScene = (ctx) => {
         const thick = i === CAT || i === APPLE ? 1.8 : 0.8;
         place(threads, i, home.x, home.y, WALL + lost / 2, lost && [thick, thick, lost]);
         const [, , , , dx, dy] = WORDS[i]!;
-        names[i]!.position.set(home.x + dx * 0.32, home.y + dy * 0.47, z + 0.05);
+        const name = names[i]!;
+        name.scale.set(name.wide * size, size, 1);
+        name.position.set(home.x + dx * 0.3, home.y + dy * (0.18 + size * 0.55), z + 0.05);
+        const crowded = CROWDED_FIRST.includes(i) ? 1 - range(p, 0.15, 0.2) : 0;
+        const crowdedLast = CROWDED_LAST.includes(i) ? range(p, 0.77, 0.81) : 0;
         const focus = i < 4 || (i === 5 && p > 0.36);
         const pairFocus = i === CAT || i === APPLE || i === 1;
-        names[i]!.material.opacity = Math.min(focus ? 1 : 1 - pick * 0.75, pairFocus ? 1 : 1 - pair * 0.5);
+        name.material.opacity = Math.min(focus ? 1 : 1 - pick * 0.75, pairFocus ? 1 : 1 - pair * 0.4) * (1 - crowded) * (1 - crowdedLast);
       });
       balls.instanceMatrix.needsUpdate = true;
       balls.instanceColor!.needsUpdate = true;
@@ -116,7 +125,6 @@ const create: CreateScene = (ctx) => {
         value.material.opacity = range(p, 0.42 + i * 0.025, 0.44 + i * 0.025) * gone;
       });
 
-      const shot = shots[0]!.map((v, k) => shots.slice(1).reduce((now, next, s) => lerp(now, next[k]!, range(p, 0.2 * (s + 1) - 0.05, 0.2 * (s + 1) + 0.085)), v)) as Shot;
       const drift = 1 - press * (1 - undo); // hold still while the view must be exactly head-on
       const angle = shot[4] + (Math.sin(time * 0.25) * 0.05 + pointer.x * 0.12) * drift;
       const rise = shot[5] - pointer.y * 0.05 * drift;

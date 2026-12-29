@@ -3,14 +3,14 @@ A language model is not written, rule by rule. It is adjusted. It guesses the ne
 <Stage scene="descent" alt="A block of hilly ground with contour lines. A yellow marble has rolled in short hops from a high corner down to a low basin, with a percentage above it.">
 
 <Step>
-### A map of how wrong you are
+## A map of how wrong you are
 
 Picture every possible setting of the model as a spot on this ground. The marble is the current setting. High ground means the model gave the real next token little chance. Low ground means it saw it coming.
 
 </Step>
 
 <Step>
-### Height is the loss
+## Height is the loss
 
 The score has a name: loss. If the model gave the right token a small chance, loss is high. If it was nearly certain and right, loss is close to zero.
 
@@ -22,21 +22,21 @@ Here the height is −ln(p), so each percentage matches its height exactly.
 </Step>
 
 <Step>
-### Feel for the way down
+## Feel for the way down
 
 The model can't see the map. It can only work out the slope where it stands: which small change to its numbers would lower the loss fastest. That direction is called the gradient.
 
 </Step>
 
 <Step>
-### Nudge, then look again
+## Nudge, then look again
 
 Take a small step downhill. Measure again. Step again. The chance given to the right token climbs as the marble drops. No rule about language was typed in at any point.
 
 </Step>
 
 <Step>
-### Every sentence redraws the ground
+## Every sentence redraws the ground
 
 New text gives a new score, so the ground shifts and the marble moves on. This landscape is invented and has two directions. GPT-2 small, from 2019, has 124 million.<Cite id="gpt2-weights" />
 

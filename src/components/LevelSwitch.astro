@@ -13,10 +13,12 @@ const levels = [['beginner', 'Beginner'], ['builder', 'Builder'], ['deep', 'Deep
 
 <script>
   const root = document.documentElement;
+  const stored = () => { try { return localStorage.getItem('level'); } catch { return null; } };
   const top = (el: Element) => el.getBoundingClientRect().top;
 
-  document.querySelector('.level-switch')!.addEventListener('change', (event) => {
-    const level = (event.target as HTMLInputElement).value;
+  function show(level: string) {
+    // By value, so the home page's own radios follow too.
+    for (const radio of document.querySelectorAll<HTMLInputElement>(`input[type=radio][value="${level}"]`)) radio.checked = true;
 
     // Hold the reader's place: whichever block nearest the reading line survives the change stays put.
     const line = innerHeight * 0.35;
@@ -26,13 +28,24 @@ const levels = [['beginner', 'Beginner'], ['builder', 'Builder'], ['deep', 'Deep
       .sort((a, b) => Math.abs(a.was - line) - Math.abs(b.was - line));
 
     root.dataset.level = level;
-    try { localStorage.setItem('level', level); } catch {}
 
     const keep = scrollY > 0 && blocks.find(({ el }) => el.getClientRects().length);
     const restore = () => keep && scrollBy({ top: top(keep.el) - keep.was, behavior: 'instant' });
     restore();
-    document.dispatchEvent(new CustomEvent('levelchange', { detail: { level } }));
+    document.dispatchEvent(new Event('levelchange'));
     restore(); // listeners may have moved things again
+  }
+
+  document.querySelector('.level-switch')!.addEventListener('change', (event) => {
+    const level = (event.target as HTMLInputElement).value;
+    try { localStorage.setItem('level', level); } catch {}
+    show(level);
+  });
+
+  // Going back can restore this page as it was left, before the level was changed on another one.
+  addEventListener('pageshow', ({ persisted }) => {
+    const level = stored();
+    if (persisted && level && level !== root.dataset.level && document.querySelector(`.level-switch [value="${CSS.escape(level)}"]`)) show(level);
   });
 </script>
 

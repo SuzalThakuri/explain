@@ -7,28 +7,28 @@ Everything in this chapter works around that limit. We will follow one question 
 <Stage scene="request" alt="A slip reading get_order A-117 sits on a bench labelled Your code. A line runs from it to an open drawer in a cabinet labelled Order system, and a card above the drawer says the boots arrived 40 days ago.">
 <Step>
 
-### The model is told what exists
+## The model is told what exists
 
 A **tool** is a function with a written description. The description tells the model what the tool does and when to use it.<Cite id="sdk-tools" /> Here it can see two. It cannot touch either: they are on the other side of the wall.
 
 </Step>
 <Step>
 
-### It writes a request
+## It writes a request
 
 The question is about an order, so the model picks `get_order` and writes a slip: the tool's name and the order number. That slip is text. Nothing has happened yet.
 
 </Step>
 <Step>
 
-### Your code does the work
+## Your code does the work
 
 An ordinary program reads the slip, decides whether to allow it, and looks up the order. This is the point where you can check, limit or refuse. The model is waiting.
 
 </Step>
 <Step>
 
-### The result goes back as text
+## The result goes back as text
 
 The record passes back through the wall and joins the conversation. The model reads it like any other text and carries on: these boots arrived 40 days ago.
 

@@ -38,40 +38,45 @@ const FLOOR = -3;
 const TALL = 1.05;
 const STAND = FLOOR + TALL;
 const R = 0.128;
-const GAP = 0.9;
-const binX = (i: number) => (i - (WORDS.length - 1) / 2) * GAP;
 const BIN_Z = 0.75;
 
-/** Where bead number `n` of a bin sits: stacked three by three on a stand, or alone on the tray. */
-function spot(bin: number, n: number): [number, number, number] {
-  if (bin < REST) {
-    const layer = Math.floor(n / 9), k = [4, 1, 7, 3, 5, 0, 8, 2, 6][n % 9]!;
-    return [binX(bin) + (k % 3 - 1) * 0.255, STAND + R + layer * 0.25, BIN_Z + (Math.floor(k / 3) - 1) * 0.255];
-  }
-  const cell = (n * 77 + 13) % BEADS; // 77 shares no factor with 200, so every cell is used once
-  const jitter = (s: number) => ((Math.sin(n * s) * 43758.5) % 1) * 0.07;
-  return [((cell % 20) - 9.5) * 0.365 + jitter(12.9), FLOOR + 0.12 + R, -0.72 - Math.floor(cell / 20) * 0.34 + jitter(78.2)];
-}
+/** Everything that depends on how far apart the words stand, which is wider on phones. */
+function layout(gap: number) {
+  const binX = (i: number) => (i - (WORDS.length - 1) / 2) * gap;
 
-// Follow each bead through the states, moving as few as possible, always off the top of a pile.
-const keys: [number, number, number][][] = [];
-{
-  const piles: number[][] = Array.from({ length: REST + 1 }, () => []);
-  let next = 0;
-  for (const state of STATES) {
-    const want = counts(state);
-    const spare: number[] = [];
-    piles.forEach((pile, i) => { while (pile.length > want[i]!) spare.push(pile.pop()!); });
-    while (next < BEADS) spare.push(next++);
-    piles.forEach((pile, i) => { while (pile.length < want[i]!) pile.push(spare.pop()!); });
-    const at: [number, number, number][] = [];
-    piles.forEach((pile, i) => pile.forEach((bead, n) => { at[bead] = spot(i, n); }));
-    keys.push(at);
+  /** Where bead number `n` of a bin sits: stacked three by three on a stand, or alone on the tray. */
+  function spot(bin: number, n: number): [number, number, number] {
+    if (bin < REST) {
+      const layer = Math.floor(n / 9), k = [4, 1, 7, 3, 5, 0, 8, 2, 6][n % 9]!;
+      return [binX(bin) + (k % 3 - 1) * 0.255, STAND + R + layer * 0.25, BIN_Z + (Math.floor(k / 3) - 1) * 0.255];
+    }
+    const cell = (n * 77 + 13) % BEADS; // 77 shares no factor with 200, so every cell is used once
+    const jitter = (s: number) => ((Math.sin(n * s) * 43758.5) % 1) * 0.07;
+    return [((cell % 20) - 9.5) * 0.405 * gap + jitter(12.9), FLOOR + 0.12 + R, -0.72 - Math.floor(cell / 20) * 0.34 + jitter(78.2)];
   }
+
+  // Follow each bead through the states, moving as few as possible, always off the top of a pile.
+  const keys: [number, number, number][][] = [];
+  {
+    const piles: number[][] = Array.from({ length: REST + 1 }, () => []);
+    let next = 0;
+    for (const state of STATES) {
+      const want = counts(state);
+      const spare: number[] = [];
+      piles.forEach((pile, i) => { while (pile.length > want[i]!) spare.push(pile.pop()!); });
+      while (next < BEADS) spare.push(next++);
+      piles.forEach((pile, i) => { while (pile.length < want[i]!) pile.push(spare.pop()!); });
+      const at: [number, number, number][] = [];
+      piles.forEach((pile, i) => pile.forEach((bead, n) => { at[bead] = spot(i, n); }));
+      keys.push(at);
+    }
+  }
+  /** The bead that gets drawn: the top one on "mug" in the last state. */
+  const topOfMug = spot(1, counts(STATES[3]!)[1]! - 1);
+  const DRAWN = keys[3]!.findIndex((k) => k.every((v, i) => v === topOfMug[i]));
+
+  return { binX, keys, DRAWN };
 }
-/** The bead that gets drawn: the top one on "mug" in the last state. */
-const topOfMug = spot(1, counts(STATES[3]!)[1]! - 1);
-const DRAWN = keys[3]!.findIndex((k) => k.every((v, i) => v === topOfMug[i]));
 
 export const posterProgress = 0.54;
 
@@ -93,6 +98,11 @@ const create: CreateScene = (ctx) => {
   const { scene, camera, colors, accent, quality } = ctx;
   studio(ctx, { floor: FLOOR, radius: 6.5 });
   const { ceramic, lit, glaze, casing } = finishes(ctx);
+  // On a phone the whole set is about 380px wide: spread the words to the edges and print everything larger.
+  const small = quality === 'low';
+  const gap = small ? 1.08 : 0.9;
+  const { binX, keys, DRAWN } = layout(gap);
+  const shots = small ? SHOTS.map(([at, angle, rise, , , y, z]): Shot => [at, angle * 0.3, Math.min(rise, 0.42), 17.2, at > 0.6 ? -0.3 : 0, y, z]) : SHOTS;
   const percent = (v: number) => `${(v * 100).toFixed(1)}%`;
 
   const beads = new THREE.InstancedMesh(new THREE.SphereGeometry(R, quality === 'high' ? 20 : 12, quality === 'high' ? 14 : 8), lit, BEADS);
@@ -102,29 +112,29 @@ const create: CreateScene = (ctx) => {
 
   const stands = WORDS.map((word, i) => {
     const group = new THREE.Group();
-    const block = boxes(1, i < KEPT ? glaze : casing, [0.84, TALL, 0.9], 0.05);
+    const block = boxes(1, i < KEPT ? glaze : casing, [gap - 0.06, TALL, 0.9], 0.05);
     place(block, 0, 0, 0, 0);
-    const name = textPlane(word, { size: 0.33, color: colors.text, weight: 650 });
-    name.position.set(0, 0.25, 0.455);
+    const name = textPlane(word, { size: small ? 0.42 : 0.33, color: colors.text, weight: 650 });
+    name.position.set(0, small ? 0.27 : 0.25, 0.455);
     group.add(block, name);
     group.position.set(binX(i), STAND - TALL / 2, BIN_Z);
     scene.add(group);
     return group;
   });
-  const tray = boxes(1, casing, [7.6, 0.12, 3.75], 0.05);
+  const tray = boxes(1, casing, [gap * 8 + 0.4, 0.12, 3.75], 0.05);
   scene.add(tray);
 
   const figures = STATES.map((state) => state.map((v, i) => {
     if (v === 0) return null;
     if (i === REST) {
-      const rest = label(`${percent(v)} on 50,249 others`, { size: 0.38, color: colors.text });
+      const rest = label(`${percent(v)} on 50,249 others`, { size: small ? 0.57 : 0.38, color: colors.text });
       rest.center.set(1, 0.5);
       rest.position.set(1.85, FLOOR + 1.15, -4.1);
       scene.add(rest);
       return rest;
     }
-    const figure = textPlane(percent(v), { size: 0.29, color: i === 0 ? accent : colors.text });
-    figure.position.set(0, -0.13, 0.456);
+    const figure = textPlane(percent(v), { size: small ? 0.41 : 0.29, color: i === 0 ? accent : colors.text });
+    figure.position.set(0, small ? -0.16 : -0.13, 0.456);
     stands[i]!.add(figure);
     return figure;
   }));
@@ -149,11 +159,11 @@ const create: CreateScene = (ctx) => {
     tick.rotation.z = a;
     dial.add(tick);
     if (!major) continue;
-    const text = label(t.toFixed(1), { size: 0.36, color: colors.text });
+    const text = label(t.toFixed(1), { size: small ? 0.5 : 0.36, color: colors.text });
     text.position.set(-Math.sin(a) * 1.5, Math.cos(a) * 1.42, 0);
     dial.add(text);
   }
-  const title = label('temperature', { size: 0.38, color: colors.text });
+  const title = label('temperature', { size: small ? 0.5 : 0.38, color: colors.text });
   title.position.set(0, -1.42, 0);
   const post = solid(new THREE.CylinderGeometry(0.07, 0.07, 3.6, 16), casing);
   post.position.set(0, -2.95, -0.12);
@@ -162,7 +172,7 @@ const create: CreateScene = (ctx) => {
 
   // --- the bracket that gathers the first 90% ---
   const bracket = solid(new THREE.BoxGeometry(1, 0.07, 0.07), lit);
-  const gathered = onTop(label(`${percent(keptTotal)} together: past the 90% line`, { size: 0.36, color: accent }), colors.ground);
+  const gathered = onTop(label(`${percent(keptTotal)} together: past the 90% line`, { size: small ? 0.45 : 0.36, color: accent }), colors.ground);
   gathered.center.set(0, 0.5);
   scene.add(bracket, gathered);
 
@@ -224,7 +234,7 @@ const create: CreateScene = (ctx) => {
       const turn = lerp(lerp(1, 1.5, range(p, 0.2, 0.27)), 0.5, range(p, 0.4, 0.475));
       knob.rotation.z = angleOf(turn);
 
-      const from = binX(0) - 0.42, to = binX(KEPT - 1) + 0.42;
+      const from = binX(0) - gap / 2 + 0.03, to = binX(KEPT - 1) + gap / 2 - 0.03;
       bracket.visible = gathered.visible = gather > 0 && p < 0.79;
       bracket.scale.x = Math.max(0.001, (to - from) * gather);
       bracket.position.set(from + (to - from) * gather / 2, FLOOR + 0.04, BIN_Z + 0.62);
@@ -236,7 +246,7 @@ const create: CreateScene = (ctx) => {
       answer.visible = landed > 0.5;
       gapMark.visible = !answer.visible;
 
-      film(camera, SHOTS, frame);
+      film(camera, shots, frame);
     },
   };
 };

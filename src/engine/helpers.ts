@@ -81,22 +81,6 @@ export function place(mesh: THREE.InstancedMesh, i: number, x: number, y: number
   }
 }
 
-/** Round dots. `positions` is x,y,z triples; edit `.geometry.attributes.position` and set needsUpdate to move them. */
-export function points(positions: Float32Array, { size = 0.08, color = '#9DB8B8' as THREE.ColorRepresentation } = {}) {
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-  const material = new THREE.PointsMaterial({ size, color, transparent: true });
-  material.onBeforeCompile = (shader) => {
-    shader.fragmentShader = shader.fragmentShader.replace(
-      '#include <opaque_fragment>',
-      'diffuseColor.a *= 1.0 - smoothstep(0.4, 0.5, length(gl_PointCoord - 0.5));\n#include <opaque_fragment>',
-    );
-  };
-  const mesh = new THREE.Points(geometry, material);
-  mesh.frustumCulled = false;
-  return mesh;
-}
-
 /** A thin tube from a to b, bowed by `bow`. `curve.draw(t)` reveals it from a (0) to b (1); `curve.path.getPoint(t)` rides it. */
 export function curve(a: THREE.Vector3, b: THREE.Vector3, material: THREE.Material, bow = new THREE.Vector3(0, 1, 0), radius = 0.015) {
   const path = new THREE.QuadraticBezierCurve3(a, a.clone().add(b).multiplyScalar(0.5).add(bow), b);
@@ -146,5 +130,5 @@ export function studio({ scene, colors, quality }: SceneContext, { floor = -2, r
   ground.position.y = floor;
   ground.receiveShadow = true;
   scene.add(key, rim, ground);
-  return { key, rim, ground };
+  return { ground };
 }

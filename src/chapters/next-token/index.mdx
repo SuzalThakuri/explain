@@ -6,19 +6,19 @@ Here is that job done once, with real numbers from GPT-2 small, a model released
 
 <Stage scene="landscape" alt="A machine with an unfinished sentence on its front ledge. On top, a wide plain of tiny tiles with a few spires: cup is by far the tallest at 16.4%, then mug, glass, bowl and coffee.">
 <Step>
-### Start with unfinished text
+## Start with unfinished text
 
 "She poured the coffee into the" … what? You already have a guess. The model has to make one too, and this text is all it has to go on.
 
 </Step>
 <Step>
-### It has a fixed list to choose from
+## It has a fixed list to choose from
 
 GPT-2's list has 50,257 pieces of text, called **tokens**. Each tile is one of them. Many are whole words; others are parts of words or punctuation.<Cite id="gpt2-2019" />
 
 </Step>
 <Step>
-### Every token gets a chance
+## Every token gets a chance
 
 The model scores the whole list, and the scores become probabilities. Taller means more likely. "Cup" leads with 16.4%, so even the favourite is far from certain.
 
@@ -29,13 +29,13 @@ Height is to scale. Position is only the token's place in the list.
 </Level>
 </Step>
 <Step>
-### The rest adds up
+## The rest adds up
 
 The eight tallest hold 38.4% between them. The other 50,249 share 61.6%. Most are far too unlikely to see at this scale, but together they outweigh the favourites.
 
 </Step>
 <Step>
-### One is picked and joins the text
+## One is picked and joins the text
 
 This time it's "cup". It takes the empty place, and the text is one token longer. That is one complete turn.
 

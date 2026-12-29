@@ -4,8 +4,8 @@ export interface FlowNode {
   label: string;
   /** Shown under the label, and sets the node's shape. */
   kind: 'input' | 'output' | 'model' | 'code' | 'tool' | 'person';
-  /** [column, row] from 0. Halves are fine. Columns become rows on narrow screens, so keep rows to 3 or fewer. */
-  at: [column: number, row: number];
+  /** [step, lane] from 0. The flow runs down the page with lanes side by side. Halves are fine. Keep to 3 lanes so it fits a phone. */
+  at: [step: number, lane: number];
 }
 
 export interface FlowStep {
@@ -26,7 +26,7 @@ export interface FlowStep {
 export interface FlowGraph {
   title: string;
   nodes: Record<string, FlowNode>;
-  /** 'from>to': label ('' for none). Connect neighbouring columns; an edge to an earlier column is drawn as a loop. */
+  /** 'from>to': label ('' for none). Connect neighbouring steps; an edge to an earlier one is drawn as a loop. */
   edges: Record<EdgeKey, string>;
   run: FlowStep[];
 }

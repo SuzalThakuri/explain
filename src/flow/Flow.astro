@@ -8,12 +8,12 @@ validate(graph);
 
 const nodes = Object.entries(graph.nodes);
 const edges = Object.entries(graph.edges);
-const cols = Math.max(...nodes.map(([, n]) => n.at[0])) + 1;
-const rows = Math.max(...nodes.map(([, n]) => n.at[1])) + 1;
+const lanes = Math.max(...nodes.map(([, n]) => n.at[1])) + 1;
 const name = (id: string) => graph.nodes[id].label;
-const hasLoop = edges.some(([key]) => {
-  const [from, to] = key.split('>');
-  return graph.nodes[to].at[0] < graph.nodes[from].at[0];
+// A loop is drawn left of its nodes, so in the first of several lanes it needs a margin.
+const tightLoop = lanes > 1 && edges.some(([key]) => {
+  const [from, to] = key.split('>').map((id) => graph.nodes[id].at);
+  return to[0] < from[0] && Math.min(from[1], to[1]) === 0;
 });
 const summary = `Diagram. ${edges.map(([key, label]) => `${key.split('>').map(name).join(' to ')}${label && ` (${label})`}`).join(', ')}.`;
 const listed = new Intl.ListFormat('en-GB');
@@ -26,7 +26,7 @@ const listed = new Intl.ListFormat('en-GB');
       <span>Simulated run: the text is an example and no model is called.</span>
     </figcaption>
 
-    <div class:list={['board', { loop: hasLoop }]} role="img" aria-label={summary} style={`--cols:${cols};--rows:${rows}`}>
+    <div class:list={['board', { tight: tightLoop }]} role="img" aria-label={summary} style={`--lanes:${lanes}`}>
       <svg aria-hidden="true">
         {edges.map(([key, label]) => (
           <g data-edge={key}><path class="wire" /><path class="trace" pathLength="1" />{label && <text>{label}</text>}</g>
@@ -41,6 +41,7 @@ const listed = new Intl.ListFormat('en-GB');
       ))}
     </div>
 
+    <div class="side">
     <div class="controls" role="group" aria-label={`Controls: ${graph.title}`}>
       <button type="button" data-do="play">Play</button>
       <button type="button" data-do="back" aria-disabled="true">Back</button>
@@ -73,13 +74,14 @@ const listed = new Intl.ListFormat('en-GB');
             </div>
           )}
           {step.ask && (
-            <fieldset class="ask">
+            <fieldset class="ask" tabindex="-1">
               <legend>{step.ask.question}</legend>
               {step.ask.options.map((o, choice) => <button type="button" data-choice={choice}>{o.label}</button>)}
             </fieldset>
           )}
         </div>
       ))}
+    </div>
     </div>
     <p class="live" role="status"></p>
   </figure>
@@ -94,8 +96,9 @@ const listed = new Intl.ListFormat('en-GB');
   figcaption strong { font: 650 1.25rem/1.2 var(--display); }
   figcaption span { color: var(--dim); font-size: 1rem; }
 
-  /* Narrow layout first: the flow runs down the page, so columns are used as rows. */
-  .board { --down: 1; position: relative; display: grid; grid-template-columns: repeat(calc(var(--rows) * 2), minmax(0, 1fr)); grid-auto-rows: 2.4rem; }
+  /* The flow runs down the page, so a graph's columns are rows here and its rows are lanes. */
+  .board { position: relative; display: grid; grid-template-columns: repeat(calc(var(--lanes) * 2), minmax(0, 1fr)); grid-auto-rows: 2.4rem; }
+  .board.tight { padding-left: 4.75rem; }
   .node { grid-column: calc(var(--r) * 2 + 1) / span 2; grid-row: calc(var(--c) * 2 + 1) / span 2; }
   svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden; }
   path { fill: none; stroke: var(--rule); stroke-width: 2; }
@@ -105,8 +108,8 @@ const listed = new Intl.ListFormat('en-GB');
   text { fill: var(--dim); font-size: .9375rem; paint-order: stroke; stroke: var(--base); stroke-width: 6; }
   [data-live] text { fill: var(--text); }
 
-  .node { position: relative; justify-self: center; align-self: start; box-sizing: border-box; width: min(100% - .6rem, 10.5rem); height: 3rem; padding: .2rem .35rem; display: grid; align-content: center; justify-items: center; line-height: 1.15; text-align: center; background: var(--slab); border: 2px solid var(--rule); }
-  .node b { font: 600 .98rem/1.15 var(--display); font-stretch: 70%; white-space: nowrap; }
+  .node { position: relative; justify-self: center; align-self: start; box-sizing: border-box; width: min(100% - .6rem, 10.5rem); height: 2.85rem; padding: .1rem .35rem; display: grid; align-content: center; justify-items: center; line-height: 1.15; text-align: center; background: var(--slab); border: 2px solid var(--rule); }
+  .node b { font: 600 min(.98rem, 4.9cqw)/1.15 var(--display); font-stretch: 70%; white-space: nowrap; }
   .node span { font-size: .875rem; color: var(--dim); }
   .visits { font-style: normal; }
   .node[data-kind='model'] { border-radius: .5rem; border-inline-width: 6px; }
@@ -150,28 +153,19 @@ const listed = new Intl.ListFormat('en-GB');
   .ask button:hover { background: var(--text); border-color: var(--text); }
   .live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
-  /* Room for the diagram beside the text. */
+  .side { display: grid; gap: 1.25rem; align-content: start; min-width: 0; }
+
+  /* Room for the diagram beside the text, so both stay on screen together. */
   @container (min-width: 600px) {
-    figure { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto 1fr; column-gap: 2rem; }
+    figure { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 2rem; }
     figcaption { grid-column: 1 / -1; }
-    .board { grid-row: 2 / 4; }
+    .board .tray { max-width: calc(45cqw / var(--lanes)); }
   }
-  /* Room for the flow to run left to right. */
   @container (min-width: 860px) {
-    figure { grid-template: none / minmax(0, 1fr); }
-    .board { --down: 0; grid-row: auto; grid-template-columns: repeat(calc(var(--cols) * 2), minmax(0, 1fr)); grid-auto-rows: 4rem; }
-    .board.loop { padding-top: 2.5rem; }
-    .node { grid-column: calc(var(--c) * 2 + 1) / span 2; grid-row: calc(var(--r) * 2 + 1) / span 2; width: calc(100% - 3.25rem); max-width: 11rem; height: 3.75rem; }
-    .node b { font-size: 1.0625rem; font-stretch: 80%; }
-    .board :global(.moving) { display: -webkit-box; }
-    .board :global(.slip) { white-space: normal; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
-    .board .tray { max-width: calc(100% + 2.25rem); }
-    .board:not([data-travelling]) .node[data-live] .tray:not(:empty) { display: -webkit-box; }
-    .state { grid-template: auto 1fr / minmax(0, 3fr) minmax(0, 4fr) minmax(0, 3fr); gap: 1rem 2rem; }
-    .in { grid-area: 1 / 1 / 3 / 2; }
-    .why { grid-area: 1 / 2; }
-    .ask { grid-area: 2 / 2; align-content: start; }
-    .out { grid-area: 1 / 3 / 3 / 4; }
+    .node { width: min(100% - .6rem, 13rem); }
+    .node b { font-size: 1.0625rem; font-stretch: 85%; }
+    .state { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .why, .ask { grid-column: 1 / -1; }
   }
 </style>
 
@@ -199,8 +193,8 @@ const listed = new Intl.ListFormat('en-GB');
       this.addEventListener('click', this.press);
       const size = new ResizeObserver(() => this.layout());
       size.observe(this.board);
-      // Off screen, or hidden by the playground: stop playing.
-      const seen = new IntersectionObserver(([entry]) => { if (!entry.isIntersecting) this.setPlaying(false); });
+      // Scrolled away from the middle of the screen, or hidden by the playground: stop playing.
+      const seen = new IntersectionObserver(([entry]) => { if (!entry.isIntersecting && this.playing) this.setPlaying(false); }, { rootMargin: '-25% 0px' });
       seen.observe(this);
       this.watchers = [size, seen];
       this.show(this.path, false);
@@ -217,28 +211,59 @@ const listed = new Intl.ListFormat('en-GB');
       const button = (event.target as Element).closest<HTMLButtonElement>('button');
       if (!button || button.ariaDisabled === 'true') return;
       if (button.dataset.choice) {
-        // The chosen button is about to disappear, so hand focus on.
+        // The chosen button is about to disappear, so hand focus on. reveal() then brings it into view.
         this.button('next').focus({ preventScroll: true });
-        return this.show(next(this.graph, this.path, Number(button.dataset.choice)));
+        this.show(next(this.graph, this.path, Number(button.dataset.choice)));
+        return this.reveal();
       }
       const action = button.dataset.do;
       if (action === 'play') {
         this.setPlaying(!this.playing);
-        if (this.playing && status(this.graph, this.path) !== 'asking')
+        // A payload already on its way carries on from where it is; its arrival starts the next step.
+        if (this.playing && !this.motions.length && status(this.graph, this.path) !== 'asking')
           this.show(status(this.graph, this.path) === 'done' ? START : next(this.graph, this.path));
-        return;
       }
-      if (action !== 'next') this.setPlaying(false);
+      if (action === 'back' || action === 'reset') this.setPlaying(false);
       if (action === 'next') this.show(next(this.graph, this.path));
       if (action === 'back') this.show(back(this.path), false);
       if (action === 'reset') this.show(START, false);
+      if (this.playing || action !== 'play') this.reveal();
     };
+
+    /** Scrolls only as far as needed to show the controls or question, then as much else of this step as fits. */
+    reveal() {
+      const figure = this.querySelector('figure')!;
+      const state = this.panel.querySelector('[data-on]')!;
+      const top = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) - 16 || 8;
+      const bottom = innerHeight - 8;
+      const parts = [
+        state.querySelector('.ask'), this.querySelector('.controls'), state.querySelector('.why'),
+        ...this.board.querySelectorAll('.node[data-live]'), state.querySelector('.in'), state.querySelector('.out'), figure,
+      ];
+      let from = Infinity;
+      let to = -Infinity;
+      for (const part of parts) {
+        if (!part) continue;
+        const box = part.getBoundingClientRect();
+        const [a, b] = [Math.min(from, box.top), Math.max(to, box.bottom)];
+        if (from === Infinity || b - a <= bottom - top) [from, to] = [a, b];
+      }
+      const by = from < top ? from - top : to > bottom ? Math.min(to - bottom, from - top) : 0;
+      // On a very short screen the controls can lose their place to the question. Focus must not stay behind.
+      const controls = this.querySelector('.controls')!;
+      if (controls.contains(document.activeElement) && controls.getBoundingClientRect().top < from) state.querySelector<HTMLElement>('.ask')?.focus({ preventScroll: true });
+      if (by) scrollTo({ top: scrollY + by, behavior: calm.matches ? 'auto' : 'smooth' });
+    }
 
     button(action: string) { return this.querySelector<HTMLButtonElement>(`[data-do='${action}']`)!; }
 
     setPlaying(playing: boolean) {
       this.playing = playing;
       clearTimeout(this.timer);
+      for (const m of this.motions) {
+        if (playing && m.playState === 'paused') m.play();
+        if (!playing && m.playState === 'running') m.pause();
+      }
       this.labels();
     }
 
@@ -292,6 +317,7 @@ const listed = new Intl.ListFormat('en-GB');
       this.labels();
       if (changed) this.live.textContent = [now.querySelector('.where')!.textContent + '.', step.note, step.ask?.question].filter(Boolean).join(' ');
 
+      if (this.playing && step.ask) this.reveal();
       if (travel && step.move && !calm.matches) {
         this.travelling(true);
         await Promise.allSettled(Object.entries(step.move).flatMap(([key, text]) => this.send(key, text)));
@@ -315,10 +341,11 @@ const listed = new Intl.ListFormat('en-GB');
       this.board.append(slip);
       const timing = { duration: Math.min(1600, 900 + trace.getTotalLength() * 1.5), easing: 'cubic-bezier(.5,0,.3,1)', fill: 'both' } as const;
       const motions = [
+        // transform, not the scale property: that one also shrinks the distance along the path.
         slip.animate([
-          { offsetDistance: '0%', scale: 1 },
-          { offsetDistance: '88%', scale: 1, opacity: 1, offset: 0.88 },
-          { offsetDistance: '100%', scale: 0.5, opacity: 0 },
+          { offsetDistance: '0%', transform: 'scale(1)' },
+          { offsetDistance: '88%', transform: 'scale(1)', opacity: 1, offset: 0.88 },
+          { offsetDistance: '100%', transform: 'scale(.5)', opacity: 0 },
         ], timing),
         trace.animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], timing),
       ];
@@ -326,17 +353,16 @@ const listed = new Intl.ListFormat('en-GB');
       return motions.map((m) => m.finished);
     }
 
-    /** Wires are measured from the nodes, so both layouts and any resize use the same code. */
+    /** Wires are measured from the nodes, so any width or resize uses the same code. */
     layout() {
       if (!this.board.offsetWidth) return;
-      const down = getComputedStyle(this.board).getPropertyValue('--down').trim() === '1';
       const box = (id: string) => {
         const el = this.board.querySelector<HTMLElement>(`[data-node='${CSS.escape(id)}']`)!;
         return { x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight };
       };
       for (const edge of this.board.querySelectorAll<SVGGElement>('[data-edge]')) {
         const [from, to] = edge.dataset.edge!.split('>');
-        const { d, head, label } = route(box(from), box(to), down);
+        const { d, head, label } = route(box(from), box(to));
         edge.querySelector('.wire')!.setAttribute('d', d + head);
         edge.querySelector('.trace')!.setAttribute('d', d);
         const text = edge.querySelector('text');

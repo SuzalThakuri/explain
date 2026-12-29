@@ -7,8 +7,7 @@ import type { CreateScene } from '../../../engine/types';
 // Four pink rings (chapters 5-8) lie in the floor beneath it, then rise and run around it.
 // At the end all eight are laid out like parts on a workshop floor.
 
-/** ?poster=0.4 picks another moment; posters.mjs next to this folder uses it for the still pictures. */
-export const posterProgress = Number(new URLSearchParams(location.search).get('poster') ?? 0.115);
+export const posterProgress = 0.115; // the other steps' pictures are listed in scripts/posters.mjs
 
 const FLOOR = -2.75;
 const R = 2;

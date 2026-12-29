@@ -25,7 +25,7 @@ const { title, description, track } = Astro.props;
         let level;
         try { level = localStorage.getItem('level'); } catch {}
         root.dataset.js = '';
-        if (matchMedia('(prefers-reduced-motion: reduce)').matches) root.dataset.still = '';
+        root.dataset.still = ''; // posters stand in until the 3D engine takes over
         root.dataset.level = ['beginner', 'builder', 'deep'].includes(level) ? level : 'beginner';
       })();
     </script>
@@ -36,7 +36,17 @@ const { title, description, track } = Astro.props;
     <main id="main" tabindex="-1"><slot /></main>
     <script>
       // Dynamic, so pages without a stage never download three.js.
-      if (document.querySelector('[data-stage]')) import('../engine/index.ts');
+      if (document.querySelector('[data-stage]')) {
+        import('../engine/index.ts').catch((error) => console.warn('3D scenes did not load, showing still images instead.', error));
+      }
     </script>
   </body>
 </html>
+
+<style is:global>
+  /* On a normal load the scene is ready first, and its poster never flashes by. */
+  @media (prefers-reduced-motion: no-preference) {
+    [data-js] .prose .poster { animation: stand-in 0.3s 0.7s backwards; }
+  }
+  @keyframes stand-in { from { opacity: 0; } }
+</style>

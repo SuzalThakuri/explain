@@ -6,22 +6,22 @@ The pieces come first. Here is how one real tokenizer, the one from GPT-2 (OpenA
 
 <Stage scene="merging" alt="The word unbelievable hanging from a rail like a mobile. Strings show which letters fused, ending in four pieces: un, bel, iev and able, each with its ID number.">
 <Step>
-### Start with single letters
+## Start with single letters
 
 Twelve letters, twelve pieces. The model could read text this way, but every sentence would be very long. So a **tokenizer**, a small program that runs before the model, joins letters into bigger pieces.
 </Step>
 <Step>
-### Join common neighbours
+## Join common neighbours
 
 The tokenizer has a ranked list of pairs, learned from a lot of text. It applies the highest-ranked pair it can find, then looks again. Here "le" joins first, then "ab", then "un". The lower a piece hangs, the later it formed.
 </Step>
 <Step>
-### Stop when no rule fits
+## Stop when no rule fits
 
 Four pieces are left, and each has a fixed ID number. Look at "bel" and "iev". They aren't syllables or units of meaning. They are just letters that often turned up together.
 </Step>
 <Step>
-### One space changes everything
+## One space changes everything
 
 Put a space in front, as in the middle of a sentence, and other rules apply. Now the whole word is a single token, 24479. The space is part of the token.
 </Step>
