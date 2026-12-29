@@ -1,0 +1,350 @@
+---
+import type { FlowGraph } from './types.ts';
+import { START, lit, validate } from './run.ts';
+
+interface Props { graph: FlowGraph }
+const { graph } = Astro.props;
+validate(graph);
+
+const nodes = Object.entries(graph.nodes);
+const edges = Object.entries(graph.edges);
+const cols = Math.max(...nodes.map(([, n]) => n.at[0])) + 1;
+const rows = Math.max(...nodes.map(([, n]) => n.at[1])) + 1;
+const name = (id: string) => graph.nodes[id].label;
+const hasLoop = edges.some(([key]) => {
+  const [from, to] = key.split('>');
+  return graph.nodes[to].at[0] < graph.nodes[from].at[0];
+});
+const summary = `Diagram. ${edges.map(([key, label]) => `${key.split('>').map(name).join(' to ')}${label && ` (${label})`}`).join(', ')}.`;
+const listed = new Intl.ListFormat('en-GB');
+---
+
+<flow-run class="flow">
+  <figure>
+    <figcaption>
+      <strong>{graph.title}</strong>
+      <span>Simulated run: the text is an example and no model is called.</span>
+    </figcaption>
+
+    <div class:list={['board', { loop: hasLoop }]} role="img" aria-label={summary} style={`--cols:${cols};--rows:${rows}`}>
+      <svg aria-hidden="true">
+        {edges.map(([key, label]) => (
+          <g data-edge={key}><path class="wire" /><path class="trace" pathLength="1" />{label && <text>{label}</text>}</g>
+        ))}
+      </svg>
+      {nodes.map(([id, n]) => (
+        <div class="node" data-node={id} data-kind={n.kind} style={`--c:${n.at[0]};--r:${n.at[1]}`}>
+          <b>{n.label}</b>
+          <span>{n.kind}<i class="visits"></i></span>
+          <div class="slip tray"></div>
+        </div>
+      ))}
+    </div>
+
+    <div class="controls" role="group" aria-label={`Controls: ${graph.title}`}>
+      <button type="button" data-do="play">Play</button>
+      <button type="button" data-do="back" aria-disabled="true">Back</button>
+      <button type="button" data-do="next">Next</button>
+      <button type="button" data-do="reset">Reset</button>
+      <span class="count">Step 1</span>
+    </div>
+
+    <div class="readout">
+      {graph.run.map((step, i) => (
+        <div class="state" data-on={i === START[0] || undefined}>
+          <div class="why">
+            <p class="where">{listed.format(lit(step).map(name))}</p>
+            <p class="reason">{step.note}</p>
+          </div>
+          {step.move && (
+            <div class="in">
+              <p class="slot">Receives</p>
+              {Object.entries(step.move).map(([key, text]) => (
+                <p class="slip"><span>{Object.keys(step.move!).length > 1 && lit(step).length > 1 ? name(key.split('>')[1]) : `From ${name(key.split('>')[0])}`}</span>{text}</p>
+              ))}
+            </div>
+          )}
+          {step.makes && (
+            <div class="out">
+              <p class="slot">Produces</p>
+              {Object.entries(step.makes).map(([id, text]) => (
+                <p class="slip">{Object.keys(step.makes!).length > 1 && <span>{name(id)}</span>}{text}</p>
+              ))}
+            </div>
+          )}
+          {step.ask && (
+            <fieldset class="ask">
+              <legend>{step.ask.question}</legend>
+              {step.ask.options.map((o, choice) => <button type="button" data-choice={choice}>{o.label}</button>)}
+            </fieldset>
+          )}
+        </div>
+      ))}
+    </div>
+    <p class="live" role="status"></p>
+  </figure>
+  <script type="application/json" set:html={JSON.stringify(graph).replaceAll('<', '\\u003c')} />
+</flow-run>
+
+<style>
+  .flow { display: block; container-type: inline-size; color: var(--text); --hot: var(--accent); --slab: var(--surface); --base: var(--ground); --rule: var(--line); --dim: var(--muted); }
+  figure { margin: 0; padding: 1.25rem 0; background: var(--base); border-block: 1px solid var(--rule); display: grid; gap: 1.25rem; grid-template-columns: minmax(0, 1fr); }
+  p { margin: 0; }
+  figcaption { display: flex; flex-wrap: wrap; gap: .1rem 1rem; align-items: baseline; }
+  figcaption strong { font: 650 1.25rem/1.2 var(--display); }
+  figcaption span { color: var(--dim); font-size: 1rem; }
+
+  /* Narrow layout first: the flow runs down the page, so columns are used as rows. */
+  .board { --down: 1; position: relative; display: grid; grid-template-columns: repeat(calc(var(--rows) * 2), minmax(0, 1fr)); grid-auto-rows: 2.4rem; }
+  .node { grid-column: calc(var(--r) * 2 + 1) / span 2; grid-row: calc(var(--c) * 2 + 1) / span 2; }
+  svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden; }
+  path { fill: none; stroke: var(--rule); stroke-width: 2; }
+  .trace { stroke: var(--hot); stroke-width: 3; stroke-dasharray: 1; stroke-dashoffset: 1; visibility: hidden; }
+  [data-used] .wire { stroke: var(--dim); }
+  [data-live] .trace { visibility: visible; stroke-dashoffset: 0; }
+  text { fill: var(--dim); font-size: .9375rem; paint-order: stroke; stroke: var(--base); stroke-width: 6; }
+  [data-live] text { fill: var(--text); }
+
+  .node { position: relative; justify-self: center; align-self: start; box-sizing: border-box; width: min(100% - .6rem, 10.5rem); height: 3rem; padding: .2rem .35rem; display: grid; align-content: center; justify-items: center; line-height: 1.15; text-align: center; background: var(--slab); border: 2px solid var(--rule); }
+  .node b { font: 600 .98rem/1.15 var(--display); font-stretch: 70%; white-space: nowrap; }
+  .node span { font-size: .875rem; color: var(--dim); }
+  .visits { font-style: normal; }
+  .node[data-kind='model'] { border-radius: .5rem; border-inline-width: 6px; }
+  .node[data-kind='person'] { border-radius: 99rem; }
+  .node[data-kind='code'] { border-style: dashed; }
+  .node[data-kind='tool'] { border-radius: 0 1.1rem 0 1.1rem; }
+  .node[data-kind='input'], .node[data-kind='output'] { background: var(--base); }
+  .node[data-used] { border-color: var(--dim); }
+  .board:not([data-travelling]) .node[data-live] { background: var(--hot); border-color: var(--hot); color: var(--base); z-index: 2; }
+  .board:not([data-travelling]) .node[data-live] span { color: inherit; }
+
+  /* A slip is a payload: pale paper, wherever it is. Global because travelling ones are added by script. */
+  .flow :global(.slip) { background: var(--text); color: var(--base); }
+  .board :global(.slip) { box-sizing: border-box; font-size: .875rem; line-height: 1.25; padding: .15rem .4rem; width: max-content; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left; }
+  .board .tray { display: none; position: absolute; top: calc(100% - .35rem); left: 50%; translate: -50% 0; max-width: 100%; }
+  .board:not([data-travelling]) .node[data-live] .tray:not(:empty) { display: block; }
+  .board :global(.moving) { position: absolute; top: 0; left: 0; z-index: 3; offset-rotate: 0deg; }
+
+  .controls { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; }
+  button { font: inherit; font-size: 1rem; min-height: 2.75rem; padding: .3rem .7rem; color: var(--text); background: transparent; border: 1px solid var(--dim); border-radius: .25rem; cursor: pointer; }
+  [data-do='play'] { min-width: 4.9rem; }
+  button:hover { background: var(--slab); }
+  button:focus-visible { outline: 3px solid var(--text); outline-offset: 3px; }
+  button[aria-disabled='true'] { color: var(--dim); border-color: var(--rule); cursor: default; background: transparent; }
+  .count { color: var(--dim); font-size: 1rem; font-variant-numeric: tabular-nums; }
+
+  /* Every step shares one grid cell, so the tallest sets the height and nothing below jumps. */
+  .readout { display: grid; }
+  .state { grid-area: 1 / 1; visibility: hidden; display: grid; gap: 1rem; align-content: start; grid-template-columns: minmax(0, 1fr); }
+  .state[data-on] { visibility: visible; }
+  .where { font: 650 1.2rem/1.2 var(--display); margin-bottom: .3rem; text-wrap: balance; }
+  .reason { max-width: 60ch; font-size: 1.125rem; line-height: 1.5; }
+  .slot { color: var(--dim); font-size: 1rem; margin-bottom: .35rem; }
+  .state .slip { padding: .5rem .75rem; font-size: 1.0625rem; line-height: 1.4; }
+  .state .slip + .slip { margin-top: 2px; }
+  .state .slip span { display: block; font-size: .9375rem; opacity: .8; }
+  .readout[data-travelling] .out { visibility: hidden; }
+  .ask { margin: 0; padding: 0; border: 0; display: flex; flex-wrap: wrap; gap: .5rem; min-width: 0; }
+  .ask legend { font-weight: 700; font-size: 1.125rem; padding: 0; margin-bottom: .5rem; }
+  .ask button { background: var(--hot); border-color: var(--hot); color: var(--base); font-weight: 650; }
+  .ask button:hover { background: var(--text); border-color: var(--text); }
+  .live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+  /* Room for the diagram beside the text. */
+  @container (min-width: 600px) {
+    figure { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto 1fr; column-gap: 2rem; }
+    figcaption { grid-column: 1 / -1; }
+    .board { grid-row: 2 / 4; }
+  }
+  /* Room for the flow to run left to right. */
+  @container (min-width: 860px) {
+    figure { grid-template: none / minmax(0, 1fr); }
+    .board { --down: 0; grid-row: auto; grid-template-columns: repeat(calc(var(--cols) * 2), minmax(0, 1fr)); grid-auto-rows: 4rem; }
+    .board.loop { padding-top: 2.5rem; }
+    .node { grid-column: calc(var(--c) * 2 + 1) / span 2; grid-row: calc(var(--r) * 2 + 1) / span 2; width: calc(100% - 3.25rem); max-width: 11rem; height: 3.75rem; }
+    .node b { font-size: 1.0625rem; font-stretch: 80%; }
+    .board :global(.moving) { display: -webkit-box; }
+    .board :global(.slip) { white-space: normal; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+    .board .tray { max-width: calc(100% + 2.25rem); }
+    .board:not([data-travelling]) .node[data-live] .tray:not(:empty) { display: -webkit-box; }
+    .state { grid-template: auto 1fr / minmax(0, 3fr) minmax(0, 4fr) minmax(0, 3fr); gap: 1rem 2rem; }
+    .in { grid-area: 1 / 1 / 3 / 2; }
+    .why { grid-area: 1 / 2; }
+    .ask { grid-area: 2 / 2; align-content: start; }
+    .out { grid-area: 1 / 3 / 3 / 4; }
+  }
+</style>
+
+<script>
+  import type { FlowGraph } from './types.ts';
+  import { START, back, current, history, lit, next, status, type Path } from './run.ts';
+  import { route } from './route.ts';
+
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+
+  class FlowRun extends HTMLElement {
+    graph!: FlowGraph;
+    path: Path = START;
+    playing = false;
+    timer = 0;
+    turn = 0;
+    motions: Animation[] = [];
+    watchers: { disconnect(): void }[] = [];
+    board = this.querySelector<HTMLElement>('.board')!;
+    panel = this.querySelector<HTMLElement>('.readout')!;
+    live = this.querySelector<HTMLElement>('.live')!;
+
+    connectedCallback() {
+      this.graph = JSON.parse(this.querySelector('script')!.textContent!);
+      this.addEventListener('click', this.press);
+      const size = new ResizeObserver(() => this.layout());
+      size.observe(this.board);
+      // Off screen, or hidden by the playground: stop playing.
+      const seen = new IntersectionObserver(([entry]) => { if (!entry.isIntersecting) this.setPlaying(false); });
+      seen.observe(this);
+      this.watchers = [size, seen];
+      this.show(this.path, false);
+    }
+
+    disconnectedCallback() {
+      this.watchers.forEach((w) => w.disconnect());
+      this.removeEventListener('click', this.press);
+      this.stopMotion();
+      this.setPlaying(false);
+    }
+
+    press = (event: Event) => {
+      const button = (event.target as Element).closest<HTMLButtonElement>('button');
+      if (!button || button.ariaDisabled === 'true') return;
+      if (button.dataset.choice) {
+        // The chosen button is about to disappear, so hand focus on.
+        this.button('next').focus({ preventScroll: true });
+        return this.show(next(this.graph, this.path, Number(button.dataset.choice)));
+      }
+      const action = button.dataset.do;
+      if (action === 'play') {
+        this.setPlaying(!this.playing);
+        if (this.playing && status(this.graph, this.path) !== 'asking')
+          this.show(status(this.graph, this.path) === 'done' ? START : next(this.graph, this.path));
+        return;
+      }
+      if (action !== 'next') this.setPlaying(false);
+      if (action === 'next') this.show(next(this.graph, this.path));
+      if (action === 'back') this.show(back(this.path), false);
+      if (action === 'reset') this.show(START, false);
+    };
+
+    button(action: string) { return this.querySelector<HTMLButtonElement>(`[data-do='${action}']`)!; }
+
+    setPlaying(playing: boolean) {
+      this.playing = playing;
+      clearTimeout(this.timer);
+      this.labels();
+    }
+
+    labels() {
+      const state = status(this.graph, this.path);
+      this.button('play').textContent = this.playing ? (state === 'asking' ? 'Your turn' : 'Pause') : state === 'done' ? 'Replay' : 'Play';
+      this.button('next').ariaDisabled = String(state !== 'ready');
+      this.button('back').ariaDisabled = String(this.path.length === 1);
+      this.querySelector('.count')!.textContent = `Step ${this.path.length}`;
+    }
+
+    stopMotion() {
+      this.turn++;
+      clearTimeout(this.timer);
+      this.motions.forEach((m) => m.cancel());
+      this.motions = [];
+      this.board.querySelectorAll('.moving').forEach((el) => el.remove());
+      this.travelling(false);
+    }
+
+    travelling(on: boolean) {
+      this.board.toggleAttribute('data-travelling', on);
+      this.panel.toggleAttribute('data-travelling', on);
+    }
+
+    /** Draw the state for a path. With `travel`, payloads move first and results appear when they arrive. */
+    async show(path: Path, travel = true) {
+      this.stopMotion();
+      const turn = this.turn;
+      const changed = path !== this.path;
+      this.path = path;
+      const step = current(this.graph, path);
+      const { visits, edges } = history(this.graph, path);
+      const live = lit(step);
+
+      for (const node of this.board.querySelectorAll<HTMLElement>('.node')) {
+        const id = node.dataset.node!;
+        node.toggleAttribute('data-live', live.includes(id));
+        node.toggleAttribute('data-used', id in visits);
+        node.querySelector('.visits')!.textContent = visits[id] > 1 ? `, round ${visits[id]}` : '';
+        node.querySelector('.tray')!.textContent = step.makes?.[id] ?? '';
+      }
+      for (const edge of this.board.querySelectorAll<SVGGElement>('[data-edge]')) {
+        const key = edge.dataset.edge!;
+        edge.toggleAttribute('data-used', edges.has(key));
+        edge.toggleAttribute('data-live', !!step.move && key in step.move);
+      }
+      const shown = [...this.panel.children] as HTMLElement[];
+      shown.forEach((el, i) => el.toggleAttribute('data-on', i === path[path.length - 1]));
+      const now = shown[path[path.length - 1]];
+      this.labels();
+      if (changed) this.live.textContent = [now.querySelector('.where')!.textContent + '.', step.note, step.ask?.question].filter(Boolean).join(' ');
+
+      if (travel && step.move && !calm.matches) {
+        this.travelling(true);
+        await Promise.allSettled(Object.entries(step.move).flatMap(([key, text]) => this.send(key, text)));
+        if (turn !== this.turn) return;
+        this.stopMotion();
+      }
+      if (this.playing && status(this.graph, path) === 'ready')
+        this.timer = window.setTimeout(() => this.show(next(this.graph, path)), 1500 + 35 * now.textContent!.trim().length);
+      else if (this.playing && status(this.graph, path) === 'done') this.setPlaying(false);
+    }
+
+    send(key: string, text: string): Promise<unknown>[] {
+      const edge = this.board.querySelector<SVGGElement>(`[data-edge='${CSS.escape(key)}']`)!;
+      const trace = edge.querySelector<SVGPathElement>('.trace')!;
+      const slip = document.createElement('div');
+      slip.className = 'slip moving';
+      slip.dataset.key = key;
+      slip.textContent = text;
+      slip.style.maxWidth = `${this.board.querySelector<HTMLElement>(`[data-node='${CSS.escape(key.split('>')[1])}']`)!.offsetWidth}px`;
+      slip.style.offsetPath = `path('${trace.getAttribute('d')}')`;
+      this.board.append(slip);
+      const timing = { duration: Math.min(1600, 900 + trace.getTotalLength() * 1.5), easing: 'cubic-bezier(.5,0,.3,1)', fill: 'both' } as const;
+      const motions = [
+        slip.animate([
+          { offsetDistance: '0%', scale: 1 },
+          { offsetDistance: '88%', scale: 1, opacity: 1, offset: 0.88 },
+          { offsetDistance: '100%', scale: 0.5, opacity: 0 },
+        ], timing),
+        trace.animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], timing),
+      ];
+      this.motions.push(...motions);
+      return motions.map((m) => m.finished);
+    }
+
+    /** Wires are measured from the nodes, so both layouts and any resize use the same code. */
+    layout() {
+      if (!this.board.offsetWidth) return;
+      const down = getComputedStyle(this.board).getPropertyValue('--down').trim() === '1';
+      const box = (id: string) => {
+        const el = this.board.querySelector<HTMLElement>(`[data-node='${CSS.escape(id)}']`)!;
+        return { x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight };
+      };
+      for (const edge of this.board.querySelectorAll<SVGGElement>('[data-edge]')) {
+        const [from, to] = edge.dataset.edge!.split('>');
+        const { d, head, label } = route(box(from), box(to), down);
+        edge.querySelector('.wire')!.setAttribute('d', d + head);
+        edge.querySelector('.trace')!.setAttribute('d', d);
+        const text = edge.querySelector('text');
+        for (const [k, v] of Object.entries(label)) text?.setAttribute(k, String(v));
+        const slip = this.board.querySelector<HTMLElement>(`.moving[data-key='${CSS.escape(edge.dataset.edge!)}']`);
+        if (slip) slip.style.offsetPath = `path('${d}')`;
+      }
+    }
+  }
+  customElements.define('flow-run', FlowRun);
+</script>

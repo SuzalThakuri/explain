@@ -1,0 +1,65 @@
+---
+import Base from '../layouts/Base.astro';
+import Flow from '../flow/Flow.astro';
+import * as graphs from '../flow/graphs.ts';
+
+const patterns = [
+  { id: 'chaining', name: 'Chaining', use: 'Use it when a job splits cleanly into fixed steps, and an early mistake would spoil the later ones.' },
+  { id: 'routing', name: 'Routing', use: 'Use it when inputs fall into clear groups that need different handling.' },
+  { id: 'parallel', name: 'Parallel', use: 'Use it when parts of a job do not depend on each other, or when you want several opinions.' },
+  { id: 'orchestrator', name: 'Orchestrator', use: 'Use it when you cannot list the subtasks until you have seen the input.' },
+  { id: 'evaluator', name: 'Evaluator', use: 'Use it when you can say what good looks like, and feedback makes the next attempt better.' },
+  { id: 'research', name: 'Research assistant', use: 'A complete assistant that joins tools, model calls and a person. You decide whether the email goes out.' },
+] as const;
+---
+
+<Base title="Workflow playground" track="agentic" description="Send something through six AI workflows and watch what each step receives, produces and decides.">
+  <div class="playground">
+    <h1>Workflow playground</h1>
+    <p class="intro">Pick a workflow and send something through it. Watch what each step receives, what it produces and why it goes where it goes. These runs are simulated: the text was written in advance and no model is called.</p>
+
+    <fieldset class="picker">
+      <legend>Workflow</legend>
+      {patterns.map((p, i) => (
+        <label><input type="radio" name="workflow" value={p.id} checked={i === 0} /><span>{p.name}</span></label>
+      ))}
+    </fieldset>
+
+    {patterns.map((p, i) => (
+      <section data-workflow={p.id} hidden={i > 0}>
+        <p class="use">{p.use}</p>
+        <Flow graph={graphs[p.id]} />
+      </section>
+    ))}
+  </div>
+</Base>
+
+<style>
+  .playground { max-width: 88rem; padding: 2.5rem var(--gutter) 5rem; }
+  h1 { font-size: clamp(2.25rem, 5vw, 4rem); margin: 0 0 1rem; }
+  .intro, .use { max-width: 65ch; font-size: 1.125rem; line-height: 1.55; margin: 0 0 1.5rem; }
+  .picker { border: 0; padding: 0; margin: 0 0 1.5rem; display: flex; flex-wrap: wrap; gap: .5rem; }
+  legend { padding: 0; margin-bottom: .5rem; font-weight: 700; }
+  label { position: relative; cursor: pointer; }
+  input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+  label span { display: flex; align-items: center; min-height: 2.75rem; padding: 0 .9rem; border: 1px solid var(--muted); border-radius: .25rem; }
+  input:checked + span { background: var(--text); border-color: var(--text); color: var(--ground); font-weight: 650; }
+  input:focus-visible + span { outline: 3px solid var(--text); outline-offset: 3px; }
+</style>
+
+<script>
+  const radios = [...document.querySelectorAll<HTMLInputElement>('[name=workflow]')];
+  const show = () => {
+    const picked = radios.find((r) => r.checked)!.value;
+    document.querySelectorAll<HTMLElement>('[data-workflow]').forEach((s) => { s.hidden = s.dataset.workflow !== picked; });
+  };
+  const fromHash = () => {
+    const radio = radios.find((r) => r.value === location.hash.slice(1));
+    if (radio) radio.checked = true;
+    show();
+  };
+  // /playground#routing opens that workflow, so chapters can link to one.
+  radios.forEach((r) => r.addEventListener('change', () => { history.replaceState(null, '', `#${r.value}`); show(); }));
+  addEventListener('hashchange', fromHash);
+  fromHash();
+</script>

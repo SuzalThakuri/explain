@@ -1,1 +1,12 @@
-<h1>Explain</h1>
+---
+import Base from '../layouts/Base.astro';
+import { chapters } from '../data/chapters';
+---
+<Base title="Explain" description="How generative and agentic AI work, from the first token to your own agent.">
+  <div class="prose">
+    <h1 style="margin-block: 4rem 2rem">Explain</h1>
+    <ol>
+      {chapters.map((c) => <li><a href={`/learn/${c.slug}`}>{c.title}</a><br />{c.summary}</li>)}
+    </ol>
+  </div>
+</Base>

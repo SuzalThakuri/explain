@@ -1,0 +1,8 @@
+---
+import { citedIds, findSource } from './citations';
+interface Props { id: string }
+const { id } = Astro.props;
+const number = citedIds(Astro.params.slug).indexOf(id) + 1 || '?';
+const source = findSource(id);
+---
+&NoBreak;<a class="cite" href={`#source-${id}`} aria-label={`Source ${number}: ${source?.title ?? id}`}>{number}</a>

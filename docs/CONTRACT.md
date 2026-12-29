@@ -53,3 +53,44 @@ export type CreateScene = (ctx: SceneContext) => SceneInstance; // default expor
 
 ### Chapter builders (later): src/chapters/<slug>/ only
 index.mdx, scenes/*.ts, optional local components. Only claims supported by docs/research notes, with Cite.
+
+## Keep commands quick
+- Run independent slow commands (test files, screenshots at different sizes, type check and build) at the same time in one tool call, but no more than 3 heavy processes at once: other agents share this Mac.
+- Scripts that check or measure should finish in about a minute unless a reliable answer needs longer. Wait on conditions, not fixed sleeps.
+- Never skip a check to save time.
+
+## Chapter builders: how to work (wave 3)
+Read, in order: your chapter's section in docs/research/genai.md or agentic.md, src/chapters/_lab/scenes/tokens.ts (copy its quality), src/engine/types.ts, src/engine/helpers.ts, src/components/Stage.astro.
+
+MDX (`src/chapters/<slug>/index.mdx`; Stage, Step, Level, Cite, Aside, Flow, Sources need no import; leave blank lines around markdown inside tags):
+```mdx
+import { chaining } from '../../flow/graphs';
+Intro text.<Cite id="source-id" />
+<Stage scene="file-name" alt="What the still picture shows">
+<Step>
+### Step heading
+
+Short text.
+</Step>
+</Stage>
+## Section heading
+<Level is="builder">
+
+...
+</Level>
+<Aside title="Misconception">
+
+...
+</Aside>
+<Sources />
+```
+- The page supplies the h1: start at ##, use ### in steps and Levels. Levels take beginner, builder or deep and also work inside a Step. `<Sources />` lists everything cited. Put `<Cite>` in index.mdx itself. Formulas: `<math display="block">` MathML.
+- Open with a paragraph and go into the first Stage fast. 2 or 3 stages per chapter, 3-5 steps each, step text under 45 words. Between them, sections of real explanation with Builder and Deep dive layers. The Beginner layer alone must make complete sense; so must Builder. End with what to take away and a lead into the next chapter, then Sources.
+- Each scene is specific to its idea and shows something words can't. Don't reuse the lab's tray-and-blocks composition; vary form and camera between scenes. No decorative scenes.
+- Scenes: default-export create(ctx) returning { update(frame) }; pure function of the frame. Step k starts at exactly k/steps; text is centred at stepProgress 0.5 (about 0.85 in the last step), so finish moves by then. Keep the subject inside a square view at your fov. Instance repeated objects; aim under 100 draw calls. Honour quality 'low'.
+- Real numbers where the notes have them, labelled ("GPT-2 small, 2019"). Label anything illustrative as illustrative, in the scene or step text.
+- State only what the notes support. Lines marked "Ours" get no Cite. Date-stamp versions and prices. Say when something is disputed.
+- Posters: `node scripts/posters.mjs <slug>` writes public/posters/<slug>--*.webp (yours to write). Look at them.
+- Verify in the browser: every step of every scene at 1440x900 and 390x844, all three levels, reduced motion, no console errors, no sideways overflow. Use Playwright with `chromium.launch({ channel: 'chromium', args: ['--use-angle=metal'] })`. Wait for `window.__engine.active` before a shot. Run screenshots at both sizes in one script, in parallel.
+- Final report under 120 words: what the chapter shows, what you verified, open issues.
+- Nine builders share this Mac at once: run at most ONE browser at a time (several pages in it is fine) and no full builds (the lead builds). `npx astro check` once, near the end. This overrides the "3 heavy processes" line above.

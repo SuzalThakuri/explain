@@ -1,0 +1,64 @@
+---
+import { chapters } from '../data/chapters';
+import LevelSwitch from './LevelSwitch.astro';
+
+const tracks = [
+  { id: 'genai', name: 'Generative AI' },
+  { id: 'agentic', name: 'Agentic AI' },
+] as const;
+const path = Astro.url.pathname.replace(/\/$/, '');
+const current = (href: string) => (path === href ? 'page' : undefined);
+---
+<header class="site-header">
+  <a class="brand" href="/">Explain</a>
+  <button class="menu-button" type="button" popovertarget="chapters">Chapters</button>
+  <nav id="chapters" popover aria-label="Chapters">
+    {tracks.map((track) => (
+      <div data-track={track.id}>
+        <h2>{track.name}</h2>
+        <ol start={chapters.find((c) => c.track === track.id)?.order}>
+          {chapters.filter((c) => c.track === track.id).map((c) => (
+            <li><a href={`/learn/${c.slug}`} aria-current={current(`/learn/${c.slug}`)}>{c.title}</a></li>
+          ))}
+        </ol>
+      </div>
+    ))}
+    <a class="playground" href="/playground" aria-current={current('/playground')}>Workflow playground</a>
+  </nav>
+  <LevelSwitch />
+</header>
+
+<style>
+  .site-header {
+    position: fixed; inset: 0 0 auto; z-index: 10; /* not sticky: focusing a control in a sticky header scrolls the page */
+    display: flex; align-items: center; gap: clamp(0.5rem, 2vw, 1.5rem);
+    height: var(--header); padding-inline: var(--gutter);
+    background: var(--ground); border-bottom: 1px solid var(--line);
+  }
+  .brand { font: 800 1.25rem/1 var(--display); font-stretch: 120%; color: var(--text); text-decoration: none; padding-block: 0.75rem; }
+  .menu-button {
+    font: inherit; font-size: 1rem; color: var(--text); background: none; border: 0;
+    min-height: 2.75rem; padding: 0 0.5rem; cursor: pointer;
+    text-decoration: underline; text-decoration-color: var(--muted); text-underline-offset: 0.3em;
+  }
+  .menu-button:focus-visible { outline-offset: -3px; }
+  .menu-button:hover { text-decoration-color: var(--accent); }
+  nav {
+    position: fixed; inset: var(--header) auto auto 0; margin: 0;
+    width: min(100vw, 52rem); max-height: calc(100dvh - var(--header)); overflow-y: auto;
+    padding: 1.5rem var(--gutter) 2rem; color: var(--text);
+    background: var(--surface); border: 1px solid var(--line); border-width: 0 1px 1px 0;
+  }
+  nav:popover-open { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: 1.5rem 3rem; }
+  nav h2 { font: 700 1.125rem/1.2 var(--display); color: var(--accent); margin: 0 0 0.5rem; }
+  ol { margin: 0; padding-left: 1.5rem; }
+  li::marker { color: var(--muted); }
+  nav a { display: block; padding: 0.55rem 0; color: var(--text); text-decoration: none; line-height: 1.3; }
+  nav a:hover, nav a[aria-current] { text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 2px; text-underline-offset: 0.3em; }
+  .playground { grid-column: 1 / -1; border-top: 1px solid var(--line); padding-top: 1.25rem; }
+  @media (max-width: 30rem) {
+    .site-header { gap: 0.25rem; }
+    .brand { font-size: 1.05rem; font-stretch: 75%; }
+    .menu-button { font-size: 0.875rem; padding-inline: 0.4rem; }
+  }
+</style>

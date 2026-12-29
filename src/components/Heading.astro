@@ -1,0 +1,5 @@
+---
+// MDX h2. The hidden copy holds the space of the widest state, so widening never moves the page.
+const html = await Astro.slots.render('default');
+---
+<h2 {...Astro.props}><span class="widen" set:html={html} /><span class="widest" aria-hidden="true" set:html={html.replace(/ (id|href)="[^"]*"/g, '')} /></h2>

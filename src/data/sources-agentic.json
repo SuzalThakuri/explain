@@ -1,0 +1,499 @@
+[
+  {
+    "id": "react",
+    "title": "ReAct: Synergizing Reasoning and Acting in Language Models (abstract)",
+    "author": "Yao et al.",
+    "year": 2022,
+    "url": "https://arxiv.org/abs/2210.03629"
+  },
+  {
+    "id": "react-paper",
+    "title": "ReAct: Synergizing Reasoning and Acting in Language Models (full text)",
+    "author": "Yao et al.",
+    "year": 2023,
+    "url": "https://arxiv.org/html/2210.03629v3"
+  },
+  {
+    "id": "building-agents",
+    "title": "Building effective agents",
+    "author": "Anthropic",
+    "year": 2024,
+    "url": "https://www.anthropic.com/engineering/building-effective-agents"
+  },
+  {
+    "id": "context-engineering",
+    "title": "Effective context engineering for AI agents",
+    "author": "Anthropic",
+    "year": 2025,
+    "url": "https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents"
+  },
+  {
+    "id": "multi-agent",
+    "title": "How we built our multi-agent research system",
+    "author": "Anthropic",
+    "year": 2025,
+    "url": "https://www.anthropic.com/engineering/multi-agent-research-system"
+  },
+  {
+    "id": "agent-evals",
+    "title": "Demystifying evals for AI agents",
+    "author": "Anthropic",
+    "year": 2026,
+    "url": "https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents"
+  },
+  {
+    "id": "writing-tools",
+    "title": "Writing effective tools for AI agents",
+    "author": "Anthropic",
+    "year": 2025,
+    "url": "https://www.anthropic.com/engineering/writing-tools-for-agents"
+  },
+  {
+    "id": "contextual-retrieval",
+    "title": "Introducing Contextual Retrieval",
+    "author": "Anthropic",
+    "year": 2024,
+    "url": "https://www.anthropic.com/engineering/contextual-retrieval"
+  },
+  {
+    "id": "mcp-launch",
+    "title": "Introducing the Model Context Protocol",
+    "author": "Anthropic",
+    "year": 2024,
+    "url": "https://www.anthropic.com/news/model-context-protocol"
+  },
+  {
+    "id": "rag",
+    "title": "Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks",
+    "author": "Lewis et al.",
+    "year": 2020,
+    "url": "https://arxiv.org/abs/2005.11401"
+  },
+  {
+    "id": "indirect-injection",
+    "title": "Not what you've signed up for: Compromising Real-World LLM-Integrated Applications with Indirect Prompt Injection",
+    "author": "Greshake et al.",
+    "year": 2023,
+    "url": "https://arxiv.org/abs/2302.12173"
+  },
+  {
+    "id": "owasp-injection",
+    "title": "LLM01:2025 Prompt Injection",
+    "author": "OWASP Gen AI Security Project",
+    "year": 2025,
+    "url": "https://genai.owasp.org/llmrisk/llm01-prompt-injection/"
+  },
+  {
+    "id": "owasp-agency",
+    "title": "LLM06:2025 Excessive Agency",
+    "author": "OWASP Gen AI Security Project",
+    "year": 2025,
+    "url": "https://genai.owasp.org/llmrisk/llm062025-excessive-agency/"
+  },
+  {
+    "id": "lethal-trifecta",
+    "title": "The lethal trifecta for AI agents",
+    "author": "Simon Willison",
+    "year": 2025,
+    "url": "https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/"
+  },
+  {
+    "id": "mcp-spec",
+    "title": "Model Context Protocol specification, 2026-07-28",
+    "author": "Model Context Protocol",
+    "year": 2026,
+    "url": "https://modelcontextprotocol.io/specification/2026-07-28"
+  },
+  {
+    "id": "mcp-changelog",
+    "title": "MCP key changes, 2026-07-28",
+    "author": "Model Context Protocol",
+    "year": 2026,
+    "url": "https://modelcontextprotocol.io/specification/2026-07-28/changelog"
+  },
+  {
+    "id": "mcp-architecture",
+    "title": "MCP architecture",
+    "author": "Model Context Protocol",
+    "year": 2026,
+    "url": "https://modelcontextprotocol.io/specification/2026-07-28/architecture"
+  },
+  {
+    "id": "mcp-tools",
+    "title": "MCP tools",
+    "author": "Model Context Protocol",
+    "year": 2026,
+    "url": "https://modelcontextprotocol.io/specification/2026-07-28/server/tools"
+  },
+  {
+    "id": "mcp-transports",
+    "title": "MCP transports",
+    "author": "Model Context Protocol",
+    "year": 2026,
+    "url": "https://modelcontextprotocol.io/specification/2026-07-28/basic/transports"
+  },
+  {
+    "id": "tool-use",
+    "title": "How tool use works",
+    "author": "Anthropic",
+    "year": 2026,
+    "url": "https://platform.claude.com/docs/en/agents-and-tools/tool-use/how-tool-use-works"
+  },
+  {
+    "id": "tool-results",
+    "title": "Handle tool calls",
+    "author": "Anthropic",
+    "year": 2026,
+    "url": "https://platform.claude.com/docs/en/agents-and-tools/tool-use/handle-tool-calls"
+  },
+  {
+    "id": "stop-reasons",
+    "title": "Stop reasons and fallback",
+    "author": "Anthropic",
+    "year": 2026,
+    "url": "https://platform.claude.com/docs/en/build-with-claude/handling-stop-reasons"
+  },
+  {
+    "id": "context-windows",
+    "title": "Context windows",
+    "author": "Anthropic",
+    "year": 2026,
+    "url": "https://platform.claude.com/docs/en/build-with-claude/context-windows"
+  },
+  {
+    "id": "memory-tool",
+    "title": "Memory tool",
+    "author": "Anthropic",
+    "year": 2026,
+    "url": "https://platform.claude.com/docs/en/agents-and-tools/tool-use/memory-tool"
+  },
+  {
+    "id": "injection-defence",
+    "title": "Mitigate jailbreaks and prompt injections",
+    "author": "Anthropic",
+    "year": 2026,
+    "url": "https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/mitigate-jailbreaks"
+  },
+  {
+    "id": "claude-pricing",
+    "title": "Claude pricing",
+    "author": "Anthropic",
+    "year": 2026,
+    "url": "https://platform.claude.com/docs/en/about-claude/pricing"
+  },
+  {
+    "id": "claude-models",
+    "title": "Claude models overview",
+    "author": "Anthropic",
+    "year": 2026,
+    "url": "https://platform.claude.com/docs/en/models/overview"
+  },
+  {
+    "id": "sdk-overview",
+    "title": "Claude Agent SDK overview",
+    "author": "Anthropic",
+    "year": 2026,
+    "url": "https://code.claude.com/docs/en/agent-sdk/overview"
+  },
+  {
+    "id": "sdk-quickstart",
+    "title": "Claude Agent SDK quickstart",
+    "author": "Anthropic",
+    "year": 2026,
+    "url": "https://code.claude.com/docs/en/agent-sdk/quickstart"
+  },
+  {
+    "id": "sdk-loop",
+    "title": "How the agent loop works",
+    "author": "Anthropic",
+    "year": 2026,
+    "url": "https://code.claude.com/docs/en/agent-sdk/agent-loop"
+  },
+  {
+    "id": "sdk-approval",
+    "title": "Handle approvals and user input",
+    "author": "Anthropic",
+    "year": 2026,
+    "url": "https://code.claude.com/docs/en/agent-sdk/user-input"
+  },
+  {
+    "id": "sdk-permissions",
+    "title": "Configure permissions",
+    "author": "Anthropic",
+    "year": 2026,
+    "url": "https://code.claude.com/docs/en/agent-sdk/permissions"
+  },
+  {
+    "id": "sdk-tools",
+    "title": "Give Claude custom tools",
+    "author": "Anthropic",
+    "year": 2026,
+    "url": "https://code.claude.com/docs/en/agent-sdk/custom-tools"
+  },
+  {
+    "id": "sdk-python",
+    "title": "Agent SDK reference: Python",
+    "author": "Anthropic",
+    "year": 2026,
+    "url": "https://code.claude.com/docs/en/agent-sdk/python"
+  },
+  {
+    "id": "sdk-cost",
+    "title": "Track cost and usage",
+    "author": "Anthropic",
+    "year": 2026,
+    "url": "https://code.claude.com/docs/en/agent-sdk/cost-tracking"
+  },
+  {
+    "id": "tool-search",
+    "title": "Scale to many tools with tool search",
+    "author": "Anthropic",
+    "year": 2026,
+    "url": "https://code.claude.com/docs/en/agent-sdk/tool-search"
+  },
+  {
+    "id": "sdk-defer",
+    "title": "Hooks reference: defer a tool call for later",
+    "author": "Anthropic",
+    "year": 2026,
+    "url": "https://code.claude.com/docs/en/hooks#defer-a-tool-call-for-later"
+  },
+  {
+    "id": "claude-code-tools",
+    "title": "Tools reference",
+    "author": "Anthropic",
+    "year": 2026,
+    "url": "https://code.claude.com/docs/en/tools-reference"
+  },
+  {
+    "id": "sdk-license",
+    "title": "claude-agent-sdk-python licence",
+    "author": "Anthropic",
+    "year": 2025,
+    "url": "https://github.com/anthropics/claude-agent-sdk-python/blob/main/LICENSE"
+  },
+  {
+    "id": "pypi-agent-sdk",
+    "title": "claude-agent-sdk on PyPI",
+    "author": "Python Package Index",
+    "year": 2026,
+    "url": "https://pypi.org/project/claude-agent-sdk/"
+  },
+  {
+    "id": "langgraph",
+    "title": "LangGraph overview",
+    "author": "LangChain",
+    "year": 2026,
+    "url": "https://docs.langchain.com/oss/python/langgraph/overview"
+  },
+  {
+    "id": "langgraph-interrupts",
+    "title": "LangGraph interrupts",
+    "author": "LangChain",
+    "year": 2026,
+    "url": "https://docs.langchain.com/oss/python/langgraph/interrupts"
+  },
+  {
+    "id": "langgraph-persistence",
+    "title": "LangGraph persistence",
+    "author": "LangChain",
+    "year": 2026,
+    "url": "https://docs.langchain.com/oss/python/langgraph/persistence"
+  },
+  {
+    "id": "langgraph-graph",
+    "title": "LangGraph Graph API overview",
+    "author": "LangChain",
+    "year": 2026,
+    "url": "https://docs.langchain.com/oss/python/langgraph/graph-api"
+  },
+  {
+    "id": "langgraph-tavily",
+    "title": "Tavily search integration",
+    "author": "LangChain",
+    "year": 2026,
+    "url": "https://docs.langchain.com/oss/python/integrations/tools/tavily_search"
+  },
+  {
+    "id": "langgraph-license",
+    "title": "LangGraph licence",
+    "author": "LangChain",
+    "year": 2024,
+    "url": "https://github.com/langchain-ai/langgraph/blob/main/LICENSE"
+  },
+  {
+    "id": "pypi-langgraph",
+    "title": "langgraph on PyPI",
+    "author": "Python Package Index",
+    "year": 2026,
+    "url": "https://pypi.org/project/langgraph/"
+  },
+  {
+    "id": "langsmith-pricing",
+    "title": "LangSmith plans and pricing",
+    "author": "LangChain",
+    "year": 2026,
+    "url": "https://www.langchain.com/pricing"
+  },
+  {
+    "id": "tavily-search",
+    "title": "Tavily Search API reference",
+    "author": "Tavily",
+    "year": 2026,
+    "url": "https://docs.tavily.com/documentation/api-reference/endpoint/search"
+  },
+  {
+    "id": "tavily-credits",
+    "title": "Tavily credits and pricing",
+    "author": "Tavily",
+    "year": 2026,
+    "url": "https://docs.tavily.com/documentation/api-credits"
+  },
+  {
+    "id": "n8n-choose",
+    "title": "Choose how to use n8n",
+    "author": "n8n",
+    "year": 2026,
+    "url": "https://docs.n8n.io/choose-how-to-use-n8n"
+  },
+  {
+    "id": "n8n-install",
+    "title": "n8n one-line setup",
+    "author": "n8n",
+    "year": 2026,
+    "url": "https://docs.n8n.io/deploy/host-n8n/install-options/one-line-setup"
+  },
+  {
+    "id": "n8n-npm",
+    "title": "Install n8n with npm",
+    "author": "n8n",
+    "year": 2026,
+    "url": "https://docs.n8n.io/deploy/host-n8n/install-options/install-with-npm"
+  },
+  {
+    "id": "n8n-release",
+    "title": "n8n 3.7.6 release",
+    "author": "n8n",
+    "year": 2026,
+    "url": "https://github.com/n8n-io/n8n/releases/tag/n8n%403.7.6"
+  },
+  {
+    "id": "n8n-hitl",
+    "title": "Human-in-the-loop for tools",
+    "author": "n8n",
+    "year": 2026,
+    "url": "https://docs.n8n.io/build/integrate-ai/ai-examples/human-in-the-loop-for-tools"
+  },
+  {
+    "id": "n8n-fromai",
+    "title": "Use AI for parameters",
+    "author": "n8n",
+    "year": 2026,
+    "url": "https://docs.n8n.io/build/integrate-ai/ai-examples/use-ai-for-parameters"
+  },
+  {
+    "id": "n8n-agent",
+    "title": "AI Agent node",
+    "author": "n8n",
+    "year": 2026,
+    "url": "https://docs.n8n.io/integrations/builtin/cluster-nodes/root-nodes/n8n-nodes-langchain.agent"
+  },
+  {
+    "id": "n8n-anthropic-source",
+    "title": "Anthropic Chat Model node source, n8n 3.7.6",
+    "author": "n8n",
+    "year": 2026,
+    "url": "https://github.com/n8n-io/n8n/blob/n8n@3.7.6/packages/@n8n/nodes-langchain/nodes/llms/LMChatAnthropic/LmChatAnthropic.node.ts"
+  },
+  {
+    "id": "n8n-chat-trigger",
+    "title": "Chat Trigger node",
+    "author": "n8n",
+    "year": 2026,
+    "url": "https://docs.n8n.io/integrations/builtin/core-nodes/n8n-nodes-langchain.chattrigger"
+  },
+  {
+    "id": "n8n-http",
+    "title": "HTTP Request node",
+    "author": "n8n",
+    "year": 2026,
+    "url": "https://docs.n8n.io/integrations/builtin/core-nodes/n8n-nodes-base.httprequest"
+  },
+  {
+    "id": "n8n-if",
+    "title": "If node",
+    "author": "n8n",
+    "year": 2026,
+    "url": "https://docs.n8n.io/integrations/builtin/core-nodes/n8n-nodes-base.if"
+  },
+  {
+    "id": "n8n-gmail",
+    "title": "Gmail node message operations",
+    "author": "n8n",
+    "year": 2026,
+    "url": "https://docs.n8n.io/integrations/builtin/app-nodes/n8n-nodes-base.gmail/message-operations"
+  },
+  {
+    "id": "n8n-gmail-source",
+    "title": "Gmail node source, n8n 3.7.6",
+    "author": "n8n",
+    "year": 2026,
+    "url": "https://github.com/n8n-io/n8n/blob/n8n@3.7.6/packages/nodes-base/nodes/Google/Gmail/v2/MessageDescription.ts"
+  },
+  {
+    "id": "n8n-send-wait-source",
+    "title": "Send and wait source, n8n 3.7.6",
+    "author": "n8n",
+    "year": 2026,
+    "url": "https://github.com/n8n-io/n8n/blob/n8n@3.7.6/packages/nodes-base/utils/sendAndWait/utils.ts"
+  },
+  {
+    "id": "n8n-google",
+    "title": "Google OAuth2 single service",
+    "author": "n8n",
+    "year": 2026,
+    "url": "https://docs.n8n.io/integrations/builtin/credentials/google/oauth-single-service"
+  },
+  {
+    "id": "n8n-serpapi",
+    "title": "SerpApi node",
+    "author": "n8n",
+    "year": 2026,
+    "url": "https://docs.n8n.io/integrations/builtin/cluster-nodes/sub-nodes/n8n-nodes-langchain.toolserpapi"
+  },
+  {
+    "id": "n8n-webhook",
+    "title": "Configure webhook URLs with reverse proxy",
+    "author": "n8n",
+    "year": 2026,
+    "url": "https://docs.n8n.io/deploy/host-n8n/configure-n8n/basic-configuration/configuration-examples/configure-webhook-urls-with-reverse-proxy"
+  },
+  {
+    "id": "n8n-agents",
+    "title": "Build and manage agents",
+    "author": "n8n",
+    "year": 2026,
+    "url": "https://docs.n8n.io/build/build-and-manage-agents"
+  },
+  {
+    "id": "n8n-guardrails",
+    "title": "Guardrails and approvals",
+    "author": "n8n",
+    "year": 2026,
+    "url": "https://docs.n8n.io/build/build-and-manage-agents/guardrails-and-approvals"
+  },
+  {
+    "id": "n8n-license",
+    "title": "n8n Community license",
+    "author": "n8n",
+    "year": 2026,
+    "url": "https://docs.n8n.io/n8n-community-license/community-license"
+  },
+  {
+    "id": "n8n-pricing",
+    "title": "n8n plans and pricing",
+    "author": "n8n",
+    "year": 2026,
+    "url": "https://n8n.io/pricing/"
+  }
+]

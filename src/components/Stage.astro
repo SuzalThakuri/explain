@@ -1,0 +1,10 @@
+---
+/** `scene` is the file name in this chapter's scenes folder. `alt` describes the still picture. */
+interface Props { scene: string; alt?: string }
+const { scene, alt = '' } = Astro.props;
+const id = scene.includes('/') ? scene : `${Astro.params.slug}/${scene}`;
+---
+<section class="stage" data-stage data-scene={id}>
+  <img class="poster" src={`/posters/${id.replace('/', '--')}.webp`} alt={alt} loading="lazy" />
+  <div class="steps"><slot /></div>
+</section>

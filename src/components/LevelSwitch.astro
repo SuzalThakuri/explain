@@ -1,0 +1,51 @@
+---
+const levels = [['beginner', 'Beginner'], ['builder', 'Builder'], ['deep', 'Deep dive']];
+---
+<fieldset class="level-switch">
+  <legend class="visually-hidden">Reading level</legend>
+  {levels.map(([value, label]) => (
+    <label><input class="visually-hidden" type="radio" name="level" value={value} autocomplete="off" /><span>{label}</span></label>
+  ))}
+</fieldset>
+<script is:inline>
+  document.querySelector(`.level-switch [value=${document.documentElement.dataset.level}]`).checked = true;
+</script>
+
+<script>
+  const root = document.documentElement;
+  const top = (el: Element) => el.getBoundingClientRect().top;
+
+  document.querySelector('.level-switch')!.addEventListener('change', (event) => {
+    const level = (event.target as HTMLInputElement).value;
+
+    // Hold the reader's place: whichever block nearest the reading line survives the change stays put.
+    const line = innerHeight * 0.35;
+    const blocks = [...document.querySelectorAll('main :is(h1, h2, h3, h4, p, li, pre, tr, figure)')]
+      .filter((el) => el.getClientRects().length)
+      .map((el) => ({ el, was: top(el) }))
+      .sort((a, b) => Math.abs(a.was - line) - Math.abs(b.was - line));
+
+    root.dataset.level = level;
+    try { localStorage.setItem('level', level); } catch {}
+
+    const keep = scrollY > 0 && blocks.find(({ el }) => el.getClientRects().length);
+    const restore = () => keep && scrollBy({ top: top(keep.el) - keep.was, behavior: 'instant' });
+    restore();
+    document.dispatchEvent(new CustomEvent('levelchange', { detail: { level } }));
+    restore(); // listeners may have moved things again
+  });
+</script>
+
+<style>
+  .level-switch { display: flex; margin: 0 0 0 auto; padding: 0; border: 0; min-width: 0; }
+  label { position: relative; cursor: pointer; }
+  span {
+    display: flex; align-items: center; min-height: 2.75rem; padding-inline: clamp(0.4rem, 1.2vw, 0.9rem);
+    font-size: clamp(0.875rem, 0.8rem + 0.3vw, 1rem); white-space: nowrap; color: var(--muted);
+    border-bottom: 3px solid transparent;
+  }
+  label:hover span { color: var(--text); }
+  :checked + span { color: var(--text); border-bottom-color: var(--accent); }
+  :focus-visible + span { outline: 3px solid var(--text); outline-offset: -3px; }
+  @media (forced-colors: active) { :checked + span { border-bottom-color: Highlight; } }
+</style>

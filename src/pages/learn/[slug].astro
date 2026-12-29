@@ -1,0 +1,69 @@
+---
+import type { MDXInstance } from 'astro';
+import Base from '../../layouts/Base.astro';
+import { chapters } from '../../data/chapters';
+import Stage from '../../components/Stage.astro';
+import Step from '../../components/Step.astro';
+import Level from '../../components/Level.astro';
+import Cite from '../../components/Cite.astro';
+import Sources from '../../components/Sources.astro';
+import Aside from '../../components/Aside.astro';
+import Heading from '../../components/Heading.astro';
+import Flow from '../../flow/Flow.astro';
+import Table from '../../components/Table.astro';
+
+export function getStaticPaths() {
+  return chapters.map((chapter) => ({ params: { slug: chapter.slug }, props: { chapter } }));
+}
+
+const { chapter } = Astro.props;
+const at = chapters.indexOf(chapter);
+const previous = chapters[at - 1];
+const next = chapters[at + 1];
+
+const load = import.meta.glob<MDXInstance<{}>>('/src/chapters/*/index.mdx')[`/src/chapters/${chapter.slug}/index.mdx`];
+const Content = load && (await load()).Content;
+const components = { Stage, Step, Level, Cite, Sources, Aside, Flow, h2: Heading, table: Table };
+---
+<Base title={chapter.title} description={chapter.summary} track={chapter.track}>
+  <div class="progress" aria-hidden="true"></div>
+  <article class="prose">
+    <header class="opening">
+      <h1>{chapter.title}</h1>
+      <p class="summary">{chapter.summary}</p>
+      <p class="place">Chapter {chapter.order} of {chapters.length}</p>
+    </header>
+    {Content ? <Content components={components} /> : <p>This chapter is being written. The others are in the chapter list at the top of the page.</p>}
+  </article>
+  <nav class="onward" aria-label="Previous and next chapter">
+    {previous && <a href={`/learn/${previous.slug}`} rel="prev" data-track={previous.track}><span>Previous</span><b>{previous.title}</b></a>}
+    {next && <a href={`/learn/${next.slug}`} rel="next" data-track={next.track}><span>Next</span><b>{next.title}</b></a>}
+  </nav>
+</Base>
+
+<script>
+  const bar = document.querySelector<HTMLElement>('.progress')!;
+  const update = () => {
+    const end = document.querySelector('.onward')!.getBoundingClientRect().top + scrollY - innerHeight;
+    bar.style.scale = `${Math.min(1, Math.max(0, scrollY / Math.max(1, end)))} 1`;
+  };
+  update();
+  addEventListener('scroll', update, { passive: true });
+  addEventListener('resize', update);
+  document.addEventListener('levelchange', update);
+</script>
+
+<style>
+  .progress { position: fixed; z-index: 11; top: calc(var(--header) - 2px); inset-inline: 0; height: 2px; background: var(--accent); transform-origin: left; scale: 0 1; }
+  .prose > .opening { max-width: none; margin-bottom: 0; padding-block: clamp(4rem, 14vh, 9rem) clamp(3rem, 10vh, 6rem); }
+  .summary { max-width: 34rem; margin: 2rem 0 0; font-size: clamp(1.25rem, 2vw, 1.5rem); line-height: 1.4; }
+  .place { margin: 1rem 0 0; color: var(--muted); }
+  .onward { display: flex; flex-wrap: wrap; border-top: 1px solid var(--line); }
+  .onward a { flex: 1 1 20rem; min-width: 0; padding: 2.5rem var(--gutter) 3.5rem; color: var(--text); text-decoration: none; }
+  .onward a + a { border-left: 1px solid var(--line); }
+  .onward span { display: block; color: var(--muted); }
+  .onward b { font: 750 clamp(1.5rem, 3vw, 2.5rem)/1.1 var(--display); font-stretch: 70%; transition: font-stretch 0.35s; overflow-wrap: break-word; }
+  .onward a:is(:hover, :focus-visible) b { font-stretch: 100%; color: var(--accent); }
+  .onward a:focus-visible { outline-offset: -4px; }
+  @media (prefers-reduced-motion: reduce) { .onward b { transition: none; } }
+</style>

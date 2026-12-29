@@ -1,0 +1,42 @@
+---
+import '@fontsource-variable/anybody/standard.css';
+import '@fontsource-variable/atkinson-hyperlegible-next';
+import '@fontsource-variable/atkinson-hyperlegible-mono';
+import '../styles/global.css';
+import Header from '../components/Header.astro';
+import type { Track } from '../data/chapters';
+
+interface Props { title: string; description: string; track?: Track }
+const { title, description, track } = Astro.props;
+---
+<!doctype html>
+<html lang="en" data-track={track ?? 'genai'}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title === 'Explain' ? title : `${title} | Explain`}</title>
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#06222B" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%2306222B' d='M0 0h16v16H0z'/%3E%3Cpath fill='%23FFC247' d='M3 2h10v3H3zM3 11h10v3H3z'/%3E%3Cpath fill='%23FF8FB1' d='M3 7h6v2H3z'/%3E%3C/svg%3E" />
+    <script is:inline>
+      // Runs before paint. Without JS, data-js and data-level stay unset and every level shows.
+      (() => {
+        const root = document.documentElement;
+        let level;
+        try { level = localStorage.getItem('level'); } catch {}
+        root.dataset.js = '';
+        if (matchMedia('(prefers-reduced-motion: reduce)').matches) root.dataset.still = '';
+        root.dataset.level = ['beginner', 'builder', 'deep'].includes(level) ? level : 'beginner';
+      })();
+    </script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <Header />
+    <main id="main" tabindex="-1"><slot /></main>
+    <script>
+      // Dynamic, so pages without a stage never download three.js.
+      if (document.querySelector('[data-stage]')) import('../engine/index.ts');
+    </script>
+  </body>
+</html>

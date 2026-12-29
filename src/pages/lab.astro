@@ -1,0 +1,34 @@
+---
+// Sample scene for chapter authors. Unlinked and not indexed.
+import Base from '../layouts/Base.astro';
+import Stage from '../components/Stage.astro';
+import Step from '../components/Step.astro';
+---
+<Base title="Scene lab" description="The sample scene chapter authors build against.">
+  <meta name="robots" content="noindex" />
+  <div class="prose">
+    <h1>Scene lab</h1>
+    <p>One finished scene, for people writing chapters. The token split, the id numbers and the percentages are made up to keep the picture simple.</p>
+    <Stage scene="_lab/tokens" alt="A sentence cut into ceramic blocks, their shells lifted to show a number inside each one.">
+      <Step>
+        <h2>You see a sentence</h2>
+        <p>“The robot unpacked its” reads as one thing. You already have a feel for how it might end.</p>
+      </Step>
+      <Step>
+        <h2>The model sees pieces</h2>
+        <p>Before anything else happens, the text is cut into tokens. Common words stay whole. “Unpacked” becomes two.</p>
+      </Step>
+      <Step>
+        <h2>Each piece is a number</h2>
+        <p>Lift off the letters and there is an id underneath. Those ids are all that goes into the model.</p>
+      </Step>
+      <Step>
+        <h2>Out comes a ranked guess</h2>
+        <p>The model gives every token it knows a probability. Here “bag” comes out on top, so it joins the sentence, and the whole thing runs again.</p>
+      </Step>
+    </Stage>
+    <p>Text after the stage, to check that the scene leaves cleanly.</p>
+    <div style="height: 250vh"></div>
+    <p>The end of the page, far enough away that the scene has been thrown away.</p>
+  </div>
+</Base>

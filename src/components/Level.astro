@@ -1,0 +1,9 @@
+---
+interface Props { is: 'beginner' | 'builder' | 'deep' }
+const { is } = Astro.props;
+const label = { beginner: '', builder: 'Builder', deep: 'Deep dive' }[is];
+---
+<div class="level" data-for={is}>
+  {label && <p class="level-name">{label}</p>}
+  <slot />
+</div>
