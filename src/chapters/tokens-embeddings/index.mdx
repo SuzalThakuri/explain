@@ -1,0 +1,254 @@
+import Tokens from './Tokens.astro';
+
+The last chapter said a model reads tokens and scores what comes next. But a model is arithmetic, and arithmetic needs numbers. This chapter follows a piece of text through the two steps that turn it into numbers worth calculating with. First it gets cut up. Then each piece is swapped for a long list of numbers.
+
+The pieces come first. Here is how one real tokenizer, the one from GPT-2 (OpenAI, 2019), cuts up a single word.
+
+<Stage scene="merging" alt="The word unbelievable hanging from a rail like a mobile. Strings show which letters fused, ending in four pieces: un, bel, iev and able, each with its ID number.">
+<Step>
+### Start with single letters
+
+Twelve letters, twelve pieces. The model could read text this way, but every sentence would be very long. So a **tokenizer**, a small program that runs before the model, joins letters into bigger pieces.
+</Step>
+<Step>
+### Join common neighbours
+
+The tokenizer has a ranked list of pairs, learned from a lot of text. It applies the highest-ranked pair it can find, then looks again. Here "le" joins first, then "ab", then "un". The lower a piece hangs, the later it formed.
+</Step>
+<Step>
+### Stop when no rule fits
+
+Four pieces are left, and each has a fixed ID number. Look at "bel" and "iev". They aren't syllables or units of meaning. They are just letters that often turned up together.
+</Step>
+<Step>
+### One space changes everything
+
+Put a space in front, as in the middle of a sentence, and other rules apply. Now the whole word is a single token, 24479. The space is part of the token.
+</Step>
+</Stage>
+
+## Text becomes a row of IDs
+
+A token can be a whole word, part of a word, a punctuation mark or one character. In English, a token averages about four characters, or three-quarters of a word.<Cite id="openai-tokens" /> Common words tend to get a token of their own. This is a full sentence in GPT-2:
+
+<Tokens label="The robot picked up the strawberry, as GPT-2 tokens with their IDs" pieces={[['The', 464], [' robot', 9379], [' picked', 6497], [' up', 510], [' the', 262], [' strawberry', 41236], ['.', 13]]} />
+
+The dots mark spaces, which belong to the token that follows them. Take away the space before "strawberry" and it falls into three:
+
+<Tokens label="strawberry without a leading space, as GPT-2 tokens with their IDs" pieces={[['st', 301], ['raw', 1831], ['berry', 8396]]} />
+
+An ID is only a label, like a coat-check ticket. In GPT-2, "cat" is 3797 and "dog" is 3290. Those numbers being close means nothing.
+
+<Aside title="Why letter questions can trip a model up">
+
+Ask how many times "r" appears in "strawberry" and you are asking about letters. The model was handed the ID 41236. That makes spelling tasks awkward, because the letters aren't directly in view. It doesn't make them impossible, and it isn't a sign of low intelligence.
+
+</Aside>
+
+<Level is="builder">
+
+### Tokens are the unit you pay and plan in
+
+Prices and context limits are counted in tokens. By the rule of thumb, 1,000 English words come to about 1,333 tokens. Use it for rough estimates only, and count with your model's own tokenizer when it matters.<Cite id="openai-tokens" />
+
+- **Languages aren't charged evenly.** In some tokenizers the same text is up to 15 times longer in one language than in another, which affects cost, speed and how much fits.<Cite id="petrov-2023" /> In GPT-2, "Hello" is one token, while "你好", two characters, takes four.
+- **Splits affect arithmetic.** GPT-3.5 and GPT-4 had tokens for one-, two- and three-digit numbers. One study got much better sums from them by grouping digits from the right, as commas do.<Cite id="singh-2024" /> That result is about those models, not all models.
+- **Some tokens are controls.** GPT-2 marks the end of a text with `<|endoftext|>`. Don't let text typed by a user be encoded as a control token; treat it as a security matter.<Cite id="karpathy-minbpe" />
+
+</Level>
+
+<Level is="deep">
+
+### Byte pair encoding
+
+The method in the scene is byte pair encoding, or BPE, adapted from a 1994 compression technique. To learn the rules, start from single characters, count every adjacent pair in the training text, merge the most frequent pair into a new symbol, and repeat. The final vocabulary is the starting symbols plus one new symbol for each merge.<Cite id="sennrich-2016" />
+
+The paper that brought it to language models gives a tiny example. From *low*, *lowest*, *newer* and *wider*, with `·` marking the end of a word, the rules learned are:<Cite id="sennrich-2016" />
+
+```text
+r  ·   ->  r·
+l  o   ->  lo
+lo w   ->  low
+e  r·  ->  er·
+```
+
+GPT-2 starts from bytes instead of characters, so it can encode any Unicode string without an "unknown" token.<Cite id="gpt2-2019" /> Its vocabulary is 256 bytes, 50,000 merges and one end-of-text marker:
+
+<math display="block"><mn>256</mn><mo>+</mo><mn>50,000</mn><mo>+</mo><mn>1</mn><mo>=</mo><mn>50,257</mn></math>
+
+Later vocabularies are often larger. Llama 3 (2024) uses 128,000 tokens: 100,000 from OpenAI's tiktoken tokenizer, plus 28,000 added for languages other than English.<Cite id="llama3-2024" />
+
+</Level>
+
+## Each ID picks out a row of numbers
+
+An ID on its own is no use for calculation. Token 3797 isn't "more" than token 3290. So the model keeps a table with one row for each token in its vocabulary, and the ID says which row to fetch.
+
+<Stage scene="lookup" alt="A disc labelled cat, 3797. Its rim carries 768 thin bars of different lengths, some pointing out and some pointing in: the numbers GPT-2 small stores for that token.">
+<Step>
+### A table with 50,257 rows
+
+This column stands for the table inside GPT-2 small. There is a row for every token it knows. We drew 150 discs, so each one stands for about 335 rows.
+</Step>
+<Step>
+### The ID is a row number
+
+The token "cat" has ID 3797, so the model pulls out row 3797. Row 3290, "dog", is close by, but only by accident. The order of the rows carries no meaning. What counts is written on them.
+</Step>
+<Step>
+### 768 numbers, all the way round
+
+These are the real values for "cat". A bar points out for a positive number and in for a negative one. This list is the token's **embedding**. Nobody typed it in. It was learned.
+</Step>
+<Step>
+### Compare two lists
+
+We gathered the bars that point the same way as cat's into the yellow arc. Dog agrees with cat on 520 of 768. Truck manages 455. No single number says "animal". The likeness is spread across the whole list.
+</Step>
+</Stage>
+
+The bars are read straight from the published weights of GPT-2 small.<Cite id="gpt2-weights" /> It is a small model from 2019, and newer ones have their own tables, but the lookup works the same way.
+
+## Where the numbers come from
+
+They start with no meaning and are adjusted during training. Each time the model predicts a token badly, its numbers move a little, and these are among them. Tokens that appear in similar surroundings get pushed in similar directions.
+
+An early paper on this idea, from 2003, put it like this. A model that has seen "The cat is walking in the bedroom" should be better prepared for "A dog was running in a room", because cat and dog, walking and running, play similar parts.<Cite id="bengio-2003" /> Similar use gives similar numbers.
+
+<Level is="builder">
+
+### Where you meet embeddings as a builder
+
+The table gives "bank" the same row whether the sentence is about rivers or loans. That is called a static embedding. The model's later layers change the list to fit the sentence, which makes it a contextual one.
+
+The word also turns up in search. There, whole passages are turned into embeddings, and the ones closest to a question are pulled out for the model to read. It is the same idea of closeness, applied to more than one token. It has blind spots: an exact string such as an error code can slip through, so keyword search is often added beside it.<Cite id="contextual-retrieval" /> The chapter on tools and memory returns to this.
+
+</Level>
+
+<Level is="deep">
+
+### The lookup as a matrix
+
+The table is a matrix *E* with one row per token and one column per number. For GPT-2 small:
+
+<math display="block"><mi>E</mi><mo>∈</mo><msup><mi>ℝ</mi><mrow><mn>50,257</mn><mo>×</mo><mn>768</mn></mrow></msup></math>
+
+That is 38,597,376 numbers, about 31% of the model's 124,439,808 parameters.<Cite id="gpt2-weights" /> A text of *n* tokens leaves the lookup as a grid of *n* rows and 768 columns, and that grid is what the first layer receives, after position information is added.
+
+There is no tidy rule that one column means one thing. In toy models, networks can store more features than they have dimensions by giving them nearly perpendicular directions, which is called superposition.<Cite id="elhage-2022" /> How much of a large model this explains is still open.
+
+</Level>
+
+## Similar use becomes short distance
+
+Three numbers can be read as a position in a room: across, up and deep. A list of 768 numbers is a position too, in a space with 768 directions. We can't draw that space, but we can squash it to three directions and look at what is left.
+
+<Stage scene="word-space" alt="Sixteen words as markers in space. Lines run from cat to dog, marked 0.55, to kitten, marked 0.50, and to truck, marked 0.27.">
+<Step>
+### Sixteen words in space
+
+Each marker is one token from GPT-2 small, placed by its own numbers. Nobody sorted them. Even so, animals, vehicles, royalty, cities and fruit each keep to their own area.
+</Step>
+<Step>
+### Move in on one group
+
+Cat, dog, kitten and puppy sit close together. The model never got a list of animals. It saw these words used in similar ways, and training moved their numbers closer.
+</Step>
+<Step>
+### Measure who is near
+
+These scores use all 768 numbers, not the picture. Higher is more alike, and 1 means the same direction. Cat scores 0.55 with dog and 0.50 with kitten. Truck gets 0.27, the average for two random tokens in this table.
+</Step>
+<Step>
+### Now press it flat
+
+Drop one more direction, so the words land on a wall. Apple now sits closer to cat than dog does. That isn't a discovery about apples. The flat picture has thrown away what kept them apart.
+</Step>
+<Step>
+### What the picture hides
+
+Turn round and the lost depth is obvious. Our 3D view has the same problem. Going from 768 directions to three kept just 38% of the variation between these words. Trust the scores before the picture.
+</Step>
+</Stage>
+
+A city map is a fair comparison: similar shops gather in the same district, and near means related. It breaks down in two places. A map has two directions with clear names, north and east. An embedding has hundreds, usually with no name at all. And a map is drawn to be looked at, while every picture of an embedding is a shadow of something larger.
+
+We also chose these words by hand because they form clear groups. A random set would look messier.
+
+<Aside title="Misconception: each number means something, like royalty">
+
+It's tempting to imagine one slot for "royal" and another for "furry". Usually no single number has a clean label. Meaning is spread over many numbers, and each number helps with many meanings.<Cite id="elhage-2022" />
+
+</Aside>
+
+<Level is="builder">
+
+### Reading a similarity score
+
+The usual score is **cosine similarity**. It compares the directions of two lists and ignores their lengths. These are measured in GPT-2 small's table, using all 768 numbers:<Cite id="gpt2-weights" />
+
+| Pair | Score |
+|---|---|
+| king, queen | 0.66 |
+| Paris, France | 0.63 |
+| cat, dog | 0.55 |
+| car, truck | 0.54 |
+| cat, truck | 0.27 |
+| Average of random pairs | 0.27 |
+| dog, Paris | 0.21 |
+
+A score of 0.27 looks like "27% alike". It isn't. In this table it means nothing special, because random pairs average the same. Always find out what unrelated items score before you decide what counts as a match.
+
+</Level>
+
+<Level is="deep">
+
+### Cosine, and the famous analogy
+
+<math display="block"><mi>cos</mi><mo stretchy="false">(</mo><mi>a</mi><mo>,</mo><mi>b</mi><mo stretchy="false">)</mo><mo>=</mo><mfrac><mrow><mi>a</mi><mo>·</mo><mi>b</mi></mrow><mrow><mo stretchy="false" form="prefix">|</mo><mi>a</mi><mo stretchy="false" form="postfix">|</mo><mo stretchy="false" form="prefix">|</mo><mi>b</mi><mo stretchy="false" form="postfix">|</mo></mrow></mfrac></math>
+
+In 2013 word2vec learned vectors by predicting nearby words across 1.6 billion words of text. It made one result famous: king − man + woman lands near queen.<Cite id="mikolov-2013a" />
+
+There is a catch. Standard code refuses to return the words you put in. Allow them, and scores on analogy tests fall sharply.<Cite id="nissim-2020" /> We saw the same in GPT-2 small: the nearest token to king − man + woman is "king" at 0.776, with "queen" second at 0.709. Queen is close by, but it isn't the answer until you rule out the question. The same rule can manufacture striking examples of bias, so analogies are a poor way to show it. The authors who point this out also stress that bias in embeddings is real.<Cite id="nissim-2020" />
+
+The high baseline has a cause as well. Studies of ELMo, BERT and GPT-2 found that vectors inside the models crowd into a narrow cone, so even unrelated words score above zero.<Cite id="ethayarajh-2019" />
+
+</Level>
+
+## One word, one row, many meanings
+
+The lookup has a limit. "Bank" gets the same row in "the muddy river bank" and "a loan from the bank". The table can't know which one you mean, because it looks at one token at a time.
+
+The rest of the model fixes that. Layer by layer, it adjusts each token's list using the tokens before it. By the end, the two banks have moved apart.
+
+<Level is="builder">
+
+We measured this in GPT-2 small, comparing the list for "bank" in different sentences as it passes through the layers, or blocks:<Cite id="gpt2-weights" />
+
+| After block | River bank and loan bank | Two river banks |
+|---|---|---|
+| Input | 1.000 | 1.000 |
+| 3 | 0.867 | 0.989 |
+| 6 | 0.776 | 0.984 |
+| 9 | 0.764 | 0.960 |
+
+The two river banks stay almost identical. The river and the loan drift apart, although the token and the row they started from were the same.
+
+</Level>
+
+<Level is="deep">
+
+A study of ELMo, BERT and GPT-2 put a number on how much context matters. On average, a single fixed vector could explain less than 5% of the variation in a word's vectors across contexts.<Cite id="ethayarajh-2019" />
+
+</Level>
+
+## What to take away
+
+- Text is cut into reusable pieces. The cuts follow how often letters appear together, not grammar.
+- Each piece has an ID, and the ID picks out a learned list of numbers.
+- Pieces used in similar ways end up with similar lists, so distance starts to carry meaning.
+- Any picture of that space is a squashed shadow. The full list holds much more.
+
+What's missing is context. The next chapter shows how tokens look at one another, so that "bank" can work out which bank it is.
+
+<Sources />

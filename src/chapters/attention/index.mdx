@@ -1,0 +1,237 @@
+Read this sentence: "The animal didn't cross the street because it was too tired." You know that "it" means the animal. Nothing in the word "it" says so. You used the rest of the sentence.<Cite id="alammar-2018" />
+
+A language model starts with the same problem. In the last chapter each token became a list of numbers, and that list was the same whatever the sentence. **Attention** is the step that lets tokens look at each other, so the numbers for "it" can come to describe *this* "it".
+
+<Stage scene="stairs" alt="The sentence as a staircase with one token on each step. A thick yellow pipe runs from the word animal down to the word it, and much thinner pipes run from the other earlier words.">
+<Step>
+### One token on each stair
+
+The sentence runs from top to bottom, cut into twelve tokens. We'll follow one of them, "it". On its own it could stand for almost anything.
+</Step>
+<Step>
+### "it" looks back up
+
+It is compared with every token before it, and with itself. The words below, "was too tired", are hidden: a model that writes one token at a time must work from what came before.<Cite id="vaswani-2017" />
+</Step>
+<Step>
+### Each word gets a share
+
+The more relevant a word seems, the bigger its share, and all the shares add up to 100%. Here "animal" gets 84.6%. These are real numbers from GPT-2 small, a model from 2019.<Cite id="gpt2-weights" />
+</Step>
+<Step>
+### Information flows down
+
+"it" now takes in information from each word, in those proportions. We've drawn the information as colour. "it" turns mostly the colour of "animal", with traces of everything else.
+</Step>
+<Step>
+### Another look, another answer
+
+The same model makes this comparison many times over. This second look spreads out: "animal" 41.3%, "cross" 22.5%. Five words left unlabelled share the last 13.5%. We picked the first look because its link is easy to see.
+</Step>
+</Stage>
+
+## A room full of name badges
+
+Imagine everyone in a room has a question, a name badge and something to say. You scan the badges, find the ones that fit your question, and listen mostly to those people.
+
+Each token does the same with three lists of numbers. Its **query** is what it is looking for. Its **key** is the badge that others check. Its **value** is what it passes on when it is picked.<Cite id="vaswani-2017" /> Training sets how all three are made, so nobody writes a rule that says "pronouns should look for nouns".
+
+The picture breaks in three places. You don't choose one person; you hear a blend of everybody, some much louder than others. Every token asks at the same moment. And no one is reading words: the model only compares numbers.
+
+One full set of these comparisons is called a **head**. Heads run side by side and can pick up on different things.<Cite id="vaswani-2017" />
+
+<Aside title="Does attention show why a model gave its answer?">
+
+Not by itself. It shows where one head took information from. One 2019 study found that very different attention weights could lead to the same prediction.<Cite id="jain-2019" /> A reply argued that this depends on what you count as an explanation, and doesn't rule attention out.<Cite id="wiegreffe-2019" /> The question is still disputed, so be careful with any diagram of attention, including ours.
+
+</Aside>
+
+<Level is="builder">
+
+### Longer text costs more than you'd expect
+
+If every token is compared with every other, twice the text means about four times the comparisons. The usual method needs time and memory that grow with the square of the length.<Cite id="dao-2022" /> A method called FlashAttention avoids storing the whole table of comparisons and still gets the exact result.<Cite id="dao-2022" />
+
+### Why the model keeps notes
+
+When a model adds a token, the keys and values of earlier tokens don't change. So it keeps them instead of working them out again. This store is the **KV cache**.<Cite id="pope-2022" /> It trades memory for speed: OPT-13B, a model with 13 billion parameters, needs 800 KB for each token, or up to 1.6 GB for one request of 2,048 tokens.<Cite id="kwon-2023" />
+
+**Prompt caching** applies the idea across requests, and it changes how you should write prompts. The start of the new prompt has to match the old one exactly, so put the parts that stay the same first and the parts that change last. On Claude, reading from the cache costs a tenth of the normal input price or less, depending on the model (December 2026).<Cite id="anthropic-caching" />
+
+### A long prompt isn't read evenly
+
+Models tested in 2023 used facts best when they sat at the beginning or end of a long prompt, and worse when they sat in the middle.<Cite id="liu-2023" /> Those models are old now. Treat this as something to test on yours, not as a law.
+
+</Level>
+
+## Stack it up: the transformer
+
+Attention is only part of the machine. After tokens have shared information, each one goes through a **feed-forward network**, which works on that token alone. The two parts together make a **block**, or layer, and a **transformer** is a stack of them.<Cite id="vaswani-2017" />
+
+<Stage scene="tower" alt="A tower of layers pulled apart. The open layer shows curved links joining nine tokens in the attention part, and nine separate blocks in the feed-forward part above it.">
+<Step>
+### A transformer, closed up
+
+This is the stack inside GPT-2 small. Text goes in at the bottom as lists of numbers. Each upright rod is one token, and the yellow one is "it".
+</Step>
+<Step>
+### Twelve layers, one plan
+
+Pull it apart and you find twelve layers with the same design.<Cite id="gpt2-2019" /> Each has its own learned numbers. Pale plates are attention; teal plates are feed-forward.
+</Step>
+<Step>
+### Inside one layer
+
+Below, attention: tokens are joined, and "it" draws on the words before it. Above, feed-forward: nine separate blocks, with no links between them. First share, then work alone.
+
+<Level is="builder">
+
+Only one of this layer's 12 heads is drawn.
+
+</Level>
+</Step>
+<Step>
+### "it" climbs the tower
+
+Each layer adds something to the token's numbers and hands them on. By the top they can describe the word in its sentence. The model uses the last token's numbers to score what might come next.
+</Step>
+</Stage>
+
+Repeating the step matters. By the second layer, "animal" has already taken in something from the words before it. When "it" draws on "animal" again, it gets that too.
+
+<Aside title="Attention isn't the whole model">
+
+In the tower, the teal plates are twice as thick as the pale ones. That is to scale. In GPT-2 small, the feed-forward parts hold 56.7 million learned numbers and attention holds 28.4 million.
+
+</Aside>
+
+<Aside title="Does it read from left to right?">
+
+Not the way you do. When you send a prompt, all of its tokens are processed at the same time.<Cite id="pope-2022" /> Order still counts, because each token can only draw on the ones before it.
+
+</Aside>
+
+<Level is="builder">
+
+### Using part of the tower at a time
+
+In a **mixture of experts** model, each layer holds several feed-forward networks, called experts. A small router sends each token to a few of them.
+
+| Model | All parameters | Used per token |
+|---|---|---|
+| Mixtral 8x7B, 2024 | 47 billion | 13 billion |
+| DeepSeek-V3, 2024 | 671 billion | 37 billion |
+
+Mixtral uses 2 of its 8 experts in each layer.<Cite id="mixtral-2024" /> DeepSeek-V3 works on the same principle at a larger size.<Cite id="deepseek-v3" /> This saves computation more than memory, because every expert still has to be ready. When you compare models, ask for both numbers.
+
+</Level>
+
+<Level is="deep">
+
+## The calculation, by hand
+
+Everything so far fits in one line.<Cite id="vaswani-2017" />
+
+<div class="scroll" role="region" aria-label="Formula" tabindex="0">
+<math display="block"><mrow><mtext>Attention</mtext><mo stretchy="false">(</mo><mi>Q</mi><mo>,</mo><mi>K</mi><mo>,</mo><mi>V</mi><mo stretchy="false">)</mo><mo>=</mo><mtext>softmax</mtext><mrow><mo>(</mo><mfrac><mrow><mi>Q</mi><msup><mi>K</mi><mi>T</mi></msup></mrow><msqrt><msub><mi>d</mi><mi>k</mi></msub></msqrt></mfrac><mo>)</mo></mrow><mi>V</mi></mrow></math>
+</div>
+
+Q, K and V hold every token's query, key and value, one per row. <math><msub><mi>d</mi><mi>k</mi></msub></math> is the length of a key.
+
+### Shapes
+
+For one head and n tokens, the input X is n × d<sub>model</sub>.
+
+| Matrix | Shape |
+|---|---|
+| W<sub>Q</sub>, W<sub>K</sub> | d<sub>model</sub> × d<sub>k</sub> |
+| W<sub>V</sub> | d<sub>model</sub> × d<sub>v</sub> |
+| Q, K | n × d<sub>k</sub> |
+| QKᵀ | n × n |
+| Output of the head | n × d<sub>v</sub> |
+
+The outputs of all heads are joined end to end and multiplied by one more matrix, W<sub>O</sub>, which brings them back to n × d<sub>model</sub>.<Cite id="vaswani-2017" />
+
+| Model | Layers | d<sub>model</sub> | Heads × size |
+|---|---|---|---|
+| Transformer base, 2017 | 6 encoder + 6 decoder | 512 | 8 × 64 |
+| GPT-2 small, 2019 | 12 | 768 | 12 × 64 |
+| GPT-3, 2020 | 96 | 12,288 | 96 × 128 |
+
+Sizes are from the three papers.<Cite id="vaswani-2017" /><Cite id="gpt2-2019" /><Cite id="gpt3-2020" />
+
+</Level>
+
+<Level is="deep">
+
+### Three tokens, worked through
+
+Here is the formula at work on three tokens, with vectors of length 2. We made up the inputs; the arithmetic is exact.
+
+<Stage scene="grid" alt="A three by three grid of bars. Rows are queries and columns are keys for the tokens animal, street and it. Three positions above the diagonal are empty, and the bars in each row add up to 1.">
+<Step>
+### Make the vectors
+
+Each token's vector is multiplied by three learned matrices to give a query, a key and a value. Queries stand on the left, one per row. Keys stand in front, one per column.
+</Step>
+<Step>
+### Score every pair
+
+Multiply matching entries and add. For "it" and "animal": 2 × 2 + 1 × 1 = 5. Do this for all nine pairs and you have <math><mi>Q</mi><msup><mi>K</mi><mi>T</mi></msup></math>.
+</Step>
+<Step>
+### Drop the future
+
+Scores for later tokens are set to −∞. This is the **causal mask**. Without it, a model in training could copy the answer it is meant to predict.
+</Step>
+<Step>
+### Turn scores into shares
+
+Divide by √2, then apply softmax, which makes each row positive and adding up to 1. A score of −∞ becomes exactly 0. The "it" row is now 0.81, 0.10, 0.10, rounded.
+</Step>
+<Step>
+### Blend the values
+
+The keys turn over to show the values. Multiply each by its share and add: "it" becomes [3.32, 0.48], pulled strongly towards "animal", whose value is [4, 0].
+</Step>
+</Stage>
+
+</Level>
+
+<Level is="deep">
+
+### Why divide by √d<sub>k</sub>?
+
+If the entries of q and k are independent, with mean 0 and variance 1, their dot product has variance d<sub>k</sub>. Long vectors give large scores, large scores push softmax towards all or nothing, and there its gradients almost vanish.<Cite id="vaswani-2017" /> We simulated it with 8 random keys of length 1,024. The biggest weight averaged 0.97 without the division and 0.36 with it.
+
+### What holds the stack together
+
+Each part adds its result to its input, x + f(x), so a token's vector is amended and never replaced. This is a **residual connection**. The original design normalised after adding.<Cite id="vaswani-2017" /> GPT-2 moved that step before each part,<Cite id="gpt2-2019" /> which makes training easier and can remove the need to warm up the learning rate.<Cite id="xiong-2020" />
+
+The formula also has no sense of order. The 2017 paper added a pattern of sine waves to the input to mark position.<Cite id="vaswani-2017" /> RoPE instead rotates queries and keys, so that scores depend on how far apart two tokens are.<Cite id="su-2021" /> Llama 3 uses RoPE.<Cite id="llama3-2024" />
+
+### The KV cache, counted
+
+In the grid, a fourth token adds one new row. The keys and values already made are used again. The memory needed for each token is:
+
+<div class="scroll" role="region" aria-label="Formula" tabindex="0">
+<math display="block"><mrow><mn>2</mn><mo>×</mo><mtext>layers</mtext><mo>×</mo><mtext>KV heads</mtext><mo>×</mo><mtext>head size</mtext><mo>×</mo><mtext>bytes</mtext></mrow></math>
+</div>
+
+The 2 is for one key and one value. OPT-13B has 40 layers, 5,120 numbers across its heads and 2 bytes for each: 819,200 bytes.<Cite id="kwon-2023" /> GPT-2 small at the same precision needs 36,864.
+
+**Grouped-query attention** shrinks this by letting several query heads share one key and value head, with nearly the same quality.<Cite id="ainslie-2023" /> Llama 3 405B has 128 query heads and 8 key and value heads,<Cite id="llama3-2024" /> so it stores 16 times fewer numbers.
+
+### A head whose job we know
+
+Many heads have no known job. **Induction heads** do: they find an earlier copy of the current token and predict whatever followed it. After "A B … A", they suggest "B". They appear suddenly during training, at the same time as the ability to learn from examples in the prompt.<Cite id="olsson-2022" /> The evidence that one causes the other is direct in small attention-only models, and only a correlation in larger ones.<Cite id="olsson-2022" />
+
+</Level>
+
+## What to take away
+
+Each token gathers information from the tokens before it, weighted by relevance. Then it is processed alone. Many layers repeat those two steps, and a list of numbers that began as "it" comes to describe a tired animal that didn't cross a street.
+
+None of this was programmed as rules about grammar or animals. The queries, keys and values all come from learned numbers. The next chapter covers where those numbers come from, and why a model that has learned them can still be confidently wrong.
+
+<Sources />

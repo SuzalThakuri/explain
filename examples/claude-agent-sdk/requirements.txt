@@ -1,0 +1,2 @@
+# Checked 2026-12-29 on Python 3.12
+claude-agent-sdk==0.2.205

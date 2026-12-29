@@ -1,0 +1,4 @@
+outbox/
+research.db*
+.venv/
+.env

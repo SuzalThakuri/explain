@@ -1,0 +1,329 @@
+import { refund } from './refund';
+
+Ask a language model where your parcel is and it has no way of knowing. It learned from text written before your order existed, and it cannot open a website by itself. It can only read what is placed in front of it and write more text.
+
+Everything in this chapter works around that limit. We will follow one question through an imaginary shoe shop: "Can I return these boots?"
+
+<Stage scene="request" alt="A slip reading get_order A-117 sits on a bench labelled Your code. A line runs from it to an open drawer in a cabinet labelled Order system, and a card above the drawer says the boots arrived 40 days ago.">
+<Step>
+
+### The model is told what exists
+
+A **tool** is a function with a written description. The description tells the model what the tool does and when to use it.<Cite id="sdk-tools" /> Here it can see two. It cannot touch either: they are on the other side of the wall.
+
+</Step>
+<Step>
+
+### It writes a request
+
+The question is about an order, so the model picks `get_order` and writes a slip: the tool's name and the order number. That slip is text. Nothing has happened yet.
+
+</Step>
+<Step>
+
+### Your code does the work
+
+An ordinary program reads the slip, decides whether to allow it, and looks up the order. This is the point where you can check, limit or refuse. The model is waiting.
+
+</Step>
+<Step>
+
+### The result goes back as text
+
+The record passes back through the wall and joins the conversation. The model reads it like any other text and carries on: these boots arrived 40 days ago.
+
+</Step>
+</Stage>
+
+## A good tool is easy to choose
+
+The model knows a tool only by its written definition, so the wording matters. If a person could not say which of two tools fits a job, the model will struggle too.<Cite id="context-engineering" /> A few clear tools with little overlap beat a long list.
+
+What comes back matters as well. A lookup that returns only the date and the item helps. One that returns the customer's full history buries the answer.
+
+<Level is="builder">
+
+### Writing one
+
+A definition has three parts: a name, a description, and a schema that says which inputs are allowed. This one is an illustration; exact field names differ between providers.
+
+```json
+{
+  "name": "get_order",
+  "description": "Look up one order by its number. Use it when a customer asks about delivery or returns. Returns item, status and delivery date.",
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "order_id": { "type": "string", "description": "For example A-117" }
+    },
+    "required": ["order_id"]
+  }
+}
+```
+
+- **Return only useful fields**, and use paging or limits for long lists.<Cite id="writing-tools" />
+- **Write errors that say what to fix.** "Order numbers look like A-117" lets the model try again. "Error 400" does not.<Cite id="writing-tools" />
+- **Count the cost.** Names, descriptions, schemas, calls and results all use tokens.<Cite id="claude-pricing" />
+- **Load fewer.** Anthropic's Agent SDK docs (December 2026) estimate that 50 tools take 10,000 to 20,000 tokens, and say choices get less accurate beyond 30 to 50 loaded tools. Letting the model search for tools avoids loading them all.<Cite id="tool-search" />
+
+</Level>
+
+## One plug instead of many
+
+Writing one tool for one app is easy. The trouble starts when several apps each need the same services, because every pair needs its own piece of glue code.
+
+**MCP**, the Model Context Protocol, is an open standard for connecting AI apps to outside tools and data.<Cite id="mcp-spec" /> Anthropic released it as open source in November 2024.<Cite id="mcp-launch" />
+
+<Stage scene="connectors" alt="A board with four apps along one edge and six services along the other. An odd-shaped adapter stands at every crossing, 24 in all.">
+<Step>
+
+### Every pair needs an adapter
+
+Four apps, five services. Without a shared standard, each crossing on this board is a separate piece of code that someone writes and repairs. That makes 4 × 5 = 20. The apps and services are examples.
+
+</Step>
+<Step>
+
+### Growth multiplies the work
+
+Add one service, payments, and you need four more adapters, one for each app. Now there are 24, and no two are alike.
+
+</Step>
+<Step>
+
+### A standard turns the area into an edge
+
+With MCP, each app learns the protocol once and each service offers it once. The adapters disappear and 4 + 6 = 10 matching plugs remain. The next service costs one more, not four.
+
+</Step>
+<Step>
+
+### The app asks what is on offer
+
+Your agent's app opens a separate connection to each service. It asks the orders service for its list of tools, then shows those descriptions to the model.
+
+</Step>
+<Step>
+
+### Then it carries the call
+
+The model still picks the tool and writes the slip. MCP is how the app delivers that slip to the service and brings the answer home, in a format both sides already know.
+
+</Step>
+</Stage>
+
+<Aside title="Misconception: MCP makes tools safe">
+
+It standardises the connection. Asking for consent and controlling access are still the job of whoever builds the app.<Cite id="mcp-spec" /> An unknown MCP server deserves the caution you would give to any unknown software.
+
+</Aside>
+
+<Level is="builder">
+
+### Who is who
+
+- The **host** is the AI app. It holds the full conversation and enforces consent.
+- The host creates one **client** per connection. Each client talks to exactly one server.
+- The **server** offers the service. It should not see the whole conversation.<Cite id="mcp-architecture" />
+
+A server can offer three things: *tools* for the model to call, *resources* that supply data, and *prompts*, which are templates for the user.<Cite id="mcp-spec" /> It can run on your own machine over stdio, or be reached over Streamable HTTP.<Cite id="mcp-transports" />
+
+</Level>
+
+<Level is="deep">
+
+### What is in a message
+
+MCP messages are JSON-RPC 2.0. A client discovers tools with `tools/list` and runs one with `tools/call`:<Cite id="mcp-tools" />
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 2,
+  "method": "tools/call",
+  "params": {
+    "name": "get_order",
+    "arguments": { "order_id": "A-117" }
+  }
+}
+```
+
+This is shortened. A real request must also carry `_meta`, with the protocol version and what the client can do. A successful answer holds `result` with `resultType: "complete"`, the `content`, and `isError: false`.<Cite id="mcp-tools" />
+
+There are two kinds of failure. A *protocol error* means the request was wrong, such as an unknown tool. A *tool execution error* comes back as a normal result with `isError: true`, and should reach the model so it can correct itself.<Cite id="mcp-tools" />
+
+### Check the date on any MCP tutorial
+
+The 2026-07-28 revision made the protocol stateless, so much older teaching material is now wrong:<Cite id="mcp-changelog" />
+
+- The `initialize` handshake and protocol sessions are gone. Every request describes itself.
+- Servers must implement `server/discover`.
+- A server that needs something from the user returns `resultType: "input_required"`. The client then retries with the answer.
+- Roots, Sampling and Logging are deprecated.
+
+Support for this revision varies between apps, so check the ones you use.
+
+</Level>
+
+## Choosing what the model sees
+
+The order lookup said when the boots arrived. It did not say what the shop allows. That is written somewhere in the shop's documents, and there may be thousands of pages.
+
+The model reads from its **context window**, which holds the text for the current request and has a fixed size.<Cite id="context-windows" /> So something has to choose which passages go in. Finding relevant passages and adding them before the model answers is called **retrieval-augmented generation**, or RAG.<Cite id="contextual-retrieval" />
+
+<Stage scene="tray" alt="Small sheets stand on a floor in five groups. A pin labelled Can I return these boots? has landed in one group, and a ring round it holds the three nearest sheets, which are lit.">
+<Step>
+
+### Cut the documents into pieces
+
+Each sheet is one passage, a **chunk**. Here they stand by meaning: the closer two sheets are, the more similar their subjects. Real systems use hundreds of dimensions or more; this floor is a simplified picture.
+
+</Step>
+<Step>
+
+### Drop the question among them
+
+The question gets a position in the same way. The search widens until it holds the closest few, three here. It has not understood the policy. It has found text that sits nearby.
+
+</Step>
+<Step>
+
+### Copy those into the window
+
+The context window is the rack: a limited number of slots, six in this picture. The question and three passages go in. The rest of the library stays behind, and the model never sees it.
+
+</Step>
+<Step>
+
+### Tools and memory share the space
+
+The order lookup takes a slot. So does **memory**: a note saved in an earlier chat and read back in. Now the model can answer: "Yes, 20 days left if unworn. Would you like an exchange?"
+
+</Step>
+<Step>
+
+### Full means something must give
+
+A new question needs room. The three passages are squeezed into one summary, and slots open up. The detail about refunds is gone, so if it matters later it has to be found again.
+
+</Step>
+</Stage>
+
+## Four words that get mixed up
+
+| Word | What it is | In the shop |
+| --- | --- | --- |
+| Context | What the model can read right now | The rack |
+| Retrieval | Finding passages to put there | Pulling three sheets |
+| Memory | Notes kept outside, read back later | "Prefers exchange" |
+| Tool | A function the model can ask for | `get_order` |
+
+Picture a desk. The context window is the desktop. Retrieval fetches pages from a library, memory is your own notebook, and tools are the phone and the keys. The comparison breaks in one place: you would notice a missing or forged page. A model may not.
+
+More is not always better. As the window fills, a model gets gradually worse at recalling what is in it.<Cite id="context-engineering" /> A larger window does not remove the need to choose.
+
+<Aside title="Misconception: retrieval stops a model making things up">
+
+It helps, because the facts are there to be read. But the search can miss the right passage,<Cite id="contextual-retrieval" /> and then the model may answer without it. Ask it to show which passage it used, and check.
+
+</Aside>
+
+<Level is="builder">
+
+### Building retrieval
+
+1. Split documents into chunks.
+2. Turn each chunk into an embedding, a list of numbers that stands for its meaning, and store it.
+3. Embed the question and find the closest chunks.
+4. Put them in the prompt with the question.<Cite id="contextual-retrieval" />
+
+Embeddings can miss exact strings such as error codes. Adding keyword search (BM25 is the usual method) catches those.<Cite id="contextual-retrieval" />
+
+Chunks also lose their surroundings. "Revenue grew 3%" is useless without knowing whose. In Anthropic's 2024 tests, adding a line of context to every chunk and combining it with keyword search cut failed retrievals by 49%, or 67% with a second model reranking the results.<Cite id="contextual-retrieval" />
+
+You may not need any of this. Anthropic's 2024 advice was that material under 200,000 tokens, about 500 pages, could simply go in the prompt.<Cite id="contextual-retrieval" /> Treat that figure as dated.
+
+### Before the call, or during it
+
+You can retrieve first and then call the model. Or you can give an agent file paths and links and let it open what it needs. The second is slower but adapts as it learns, and many systems mix both.<Cite id="context-engineering" />
+
+### Keeping long tasks going
+
+- **Compaction** summarises old turns.
+- **Notes** save key facts outside the window.
+- **Subagents** do side work in windows of their own.<Cite id="context-engineering" />
+
+Compaction can lose instructions given early on. Permanent rules belong somewhere that is loaded every time.<Cite id="sdk-loop" />
+
+</Level>
+
+<Level is="deep">
+
+### Where the name RAG comes from
+
+Lewis and colleagues (2020) paired a pre-trained text generator with a searchable vector index of Wikipedia, and trained the retriever and generator together.<Cite id="rag" /> Today the word is used more loosely, for any system that searches and then pastes the results into a prompt.
+
+The search itself is a comparison of directions. One common score is cosine similarity between the question's embedding *q* and a chunk's embedding *d*:
+
+<math display="block"><mrow><mi>score</mi><mo>(</mo><mi>q</mi><mo>,</mo><mi>d</mi><mo>)</mo><mo>=</mo><mfrac><mrow><mi>q</mi><mo>·</mo><mi>d</mi></mrow><mrow><mo>‖</mo><mi>q</mi><mo>‖</mo><mo>‖</mo><mi>d</mi><mo>‖</mo></mrow></mfrac></mrow></math>
+
+### Memory is storage you run
+
+Claude's memory tool shows how plain it can be: the model asks for file operations under `/memories`, and your application carries them out on storage you control. You must block paths such as `../` that try to climb out of that folder.<Cite id="memory-tool" />
+
+LangGraph separates two kinds. A *checkpointer* saves the state of one conversation thread. A *store* keeps data across threads.<Cite id="langgraph-persistence" />
+
+</Level>
+
+## When the text gives orders
+
+The model reads instructions and information through the same window. So a web page, an email or a product review can contain a sentence written to steer it. This is **prompt injection**, and OWASP, which publishes security guidance, says it is unclear whether any prevention is fool-proof.<Cite id="owasp-injection" />
+
+Run the example. At the end, the decision is yours.
+
+<Flow graph={refund} />
+
+What protects the shop is where the check sits. It is in ordinary code, on the far side of the wall, where a planted sentence cannot rewrite it. Three habits follow:
+
+- **Give each agent as little access as the job needs.** Prefer tools that only read.<Cite id="owasp-agency" />
+- **Ask a person before anything risky,** such as paying, sending or deleting.<Cite id="owasp-injection" />
+- **Treat what tools bring back as information, not instructions.** Mark where it came from.<Cite id="injection-defence" />
+
+Each one helps and none is complete.
+
+<Aside title="Three things not to combine">
+
+Access to private data, exposure to untrusted content, and a way to send data out. Together they let an attacker steal data; Simon Willison calls this the lethal trifecta.<Cite id="lethal-trifecta" /> Remove any one and that route is closed.
+
+</Aside>
+
+<Level is="builder">
+
+### Permissions, in practice
+
+Let a tool act as the specific user who asked, not as an all-powerful service account. Check whether that user may do this in the system that holds the data, and never leave the decision to the model.<Cite id="owasp-agency" /> If `get_order` only ever returns the signed-in customer's orders, no wording can make it return someone else's.
+
+</Level>
+
+<Level is="deep">
+
+### Injection without touching the chat
+
+Greshake and colleagues (2023) showed *indirect* injection against real applications: the attacker never talks to the model, only plants text where it is likely to be retrieved.<Cite id="indirect-injection" />
+
+Anthropic's guidance is to put third-party text only in tool results, label its source, and encode it as JSON so it cannot pass for part of the prompt.<Cite id="injection-defence" /> OWASP adds least privilege, approval for risky actions, and testing with real attack attempts.<Cite id="owasp-injection" />
+
+Tool descriptions are text the model reads too. Descriptions from a server you do not trust are untrusted content, and the MCP specification says it cannot enforce its own security principles at the protocol level.<Cite id="mcp-spec" />
+
+</Level>
+
+## What to take away
+
+- A tool is a described function. The model asks for it; your code runs it.
+- MCP is a shared plug, so apps and services do not need a custom adapter for every pair. The model still does the choosing.
+- Retrieval, memory and tool results all compete for the same limited window. Picking what goes in is most of the work.
+- Anything the model reads may try to steer it. Keep permissions and approvals in code, outside its reach.
+
+You now have a model that can act and a way to feed it. The next question is how to arrange several model calls so that they do a job well, and when one call would have been enough.
+
+<Sources />

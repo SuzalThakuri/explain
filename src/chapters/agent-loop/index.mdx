@@ -1,0 +1,259 @@
+import { booking } from './booking';
+
+A language model takes in text and writes more text. Ask one whether you need an umbrella and it can write a confident answer, but it has not looked at your calendar or at the sky.
+
+Give it a way to ask for those things, show it what comes back, and let it decide again. That is an agent, as we use the word here: a model using tools in a loop until the job is done or something stops it.<Cite id="context-engineering" /> People define "agent" in different ways, so check what someone means by it.<Cite id="building-agents" />
+
+<Stage scene="laps" alt="A coil of track rising round three posts named Decide, Act and Observe. Each lap has left a request on the left and a result on the right. At the top the track leaves the coil and ends at a plaque that reads: Yes, take one.">
+<Step>
+### A task goes in
+
+"Do I need an umbrella for my 5 pm walk?" The model can't know. So the task enters a circuit with three stops: decide on an action, have it carried out, observe the result.
+
+The run you are about to see is invented.
+</Step>
+<Step>
+### Lap one: find the walk
+
+The model decides it needs your calendar and asks for it. A program looks it up. The result comes back: 17:00, a walk in Oslo.
+
+Both the request and the result stay on record.
+</Step>
+<Step>
+### Lap two: something breaks
+
+Now it asks for the forecast at "17:00". The weather service refuses, because it wants the time in another format.
+
+From the side you can see that this was never a flat circle. Each lap sits on the one before.
+</Step>
+<Step>
+### Lap three: use the error
+
+The error is a result too. The model reads it, writes the time as `2026-12-29T17:00` and asks again. This time it gets an answer: rain, 80%.
+
+No one planned this lap in advance.
+</Step>
+<Step>
+### Decide to stop
+
+The fourth time at "decide", the model has what it needs. It replies without asking for another action, and that ends the loop.<Cite id="sdk-loop" />
+
+Three laps, four decisions, one answer.
+</Step>
+</Stage>
+
+## Looking is what makes it work
+
+The third stop, observe, is the one that matters most. An agent needs facts from the outside world at each step to tell whether it is getting anywhere.<Cite id="building-agents" /> Without the error message in lap two, there would have been no reason to change the date format in lap three.
+
+Compare it with cooking from whatever is in the fridge. You taste, adjust and taste again. A recipe card works differently: the steps are fixed before you start.
+
+The comparison breaks in one place. A cook tastes for themselves and remembers last week's dinner. A model sees only the text put in front of it, called its **context**, and by default nothing carries over to a new session.
+
+<Aside title="It does not learn from each run">
+
+A growing record can look like learning. The loop adds text to the context, and the model itself stays exactly as it was. Start a new run and the record is empty again, unless something saved notes. Chapter 6 covers that.
+
+</Aside>
+
+## Who actually does things?
+
+People say "the AI checked my calendar". Look closely at the second stop, act, and you find something else at work.
+
+<Stage scene="handover" alt="A wall with two slots. On the left, a sealed block named Model has pushed a slip reading get_calendar through the upper slot. On the right, a gantry named Your code lifts one day out of a calendar.">
+<Step>
+### A model can only write
+
+On its own, a model can write "I checked it". Nothing on the other side of the wall has moved. The sentence is only text, and in this case it isn't true.
+</Step>
+<Step>
+### So it writes a request
+
+A **tool** is a function that the model has been told it may ask for. The model writes the tool's name and the details in a fixed format. This is still only text, but a program can read it.<Cite id="tool-use" />
+</Step>
+<Step>
+### Ordinary code runs it
+
+Your program reads the request, decides whether to allow it, and runs the function. The model takes no part in this. It is waiting for the next piece of text.
+</Step>
+<Step>
+### The result goes back as text
+
+Your program puts the result into the model's context and calls the model again. Now the model can use what is really in the calendar.
+</Step>
+</Stage>
+
+The model never runs anything itself. It asks, and other software acts: your own program, or in some cases the AI provider's servers.<Cite id="tool-use" /> The program that runs the tools and keeps the loop going is often called the **harness**. An agent is the two together, model and harness.<Cite id="agent-evals" />
+
+That is good news for control. Every action passes through code that you can read, log and change. If your code refuses a request, the action does not happen.
+
+<Level is="builder">
+
+### Put your rules in the code
+
+- **Give it little.** Offer only the tools and access rights the job needs. An agent that reads a calendar should not be able to delete it.<Cite id="owasp-agency" />
+- **Ask a person** before actions with serious consequences, such as sending, paying or deleting.<Cite id="owasp-agency" />
+- **Practise somewhere safe.** Test in a sandbox, a closed-off copy where mistakes do no harm.<Cite id="building-agents" />
+
+An instruction such as "never delete anything" in the prompt is a request to the model. A missing delete tool is a fact.
+
+</Level>
+
+<Level is="deep">
+
+### What crosses the wall
+
+This is the shape used by the Claude API, checked in December 2026. Other providers use different field names. The model's reply has `stop_reason: "tool_use"` and contains a block like this:
+
+```json
+{
+  "type": "tool_use",
+  "id": "toolu_01",
+  "name": "get_weather",
+  "input": { "location": "Oslo" }
+}
+```
+
+Your code runs the function and sends back a `user` message containing:
+
+```json
+{
+  "type": "tool_result",
+  "tool_use_id": "toolu_01",
+  "content": "4 degrees, rain"
+}
+```
+
+The ids pair each result with its request, which matters because one reply can ask for several tools. A call that failed still gets a result, marked `is_error: true`.<Cite id="tool-results" />
+
+The harness is then a short loop. This is a sketch, not runnable code:
+
+```python
+messages = [goal]
+for turn in range(MAX_TURNS):
+    reply = call_model(messages, tools)
+    messages.append(reply)
+    if reply.stop_reason != "tool_use":
+        break  # finished, or a case to handle
+    messages.append(run_tools(reply))
+```
+
+Leaving the loop does not always mean success. `end_turn` is the normal finish. `max_tokens`, `refusal` and `model_context_window_exceeded` each need their own handling, and `pause_turn` means you should send the conversation back so the model can continue.<Cite id="stop-reasons" />
+
+A tool result can also contain text written by an attacker, such as a web page that says "ignore your instructions". Keep that text inside tool results and treat it as untrusted.<Cite id="tool-results" /> Chapter 6 goes further into this.
+
+</Level>
+
+## Be the outside world
+
+Run this agent yourself. When it calls the booking site, you choose what the site answers. Try all three, and watch how the length of the run changes. It is a simulation with prepared text, so no model is called.
+
+<Flow graph={booking} />
+
+With the third answer, the model never decides to stop. Your code does.
+
+## What if nothing says stop?
+
+An early paper on this kind of loop, ReAct from 2022, found that models often repeated the same thoughts and actions without getting out.<Cite id="react-paper" /> Each repeat costs more than the last, because the model is sent the whole record again every time.<Cite id="context-windows" />
+
+<Stage scene="runaway" alt="Twelve stacks of slabs in a rising staircase, one stack for each turn. From the fifth turn on, every added result is a yellow error. The last stack touches a glass ceiling marked Context window limit.">
+<Step>
+### One stack per turn
+
+Each stack is what the model is sent on one turn. The first holds only the goal. Every later turn adds a request (pink) and a result (cream).
+
+The messages are drawn the same size to keep the picture simple. Real ones vary.
+</Step>
+<Step>
+### It reads from the bottom again
+
+The model does not pick up where it left off. On turn four it is sent seven messages, and five of those were already sent on turn three. Over four turns, that adds up to 16.
+</Step>
+<Step>
+### The same error, again and again
+
+Now a tool keeps failing and the model keeps asking. Nothing new is learned, yet each stack is taller. Twelve turns read 144 messages. Then the context window, the most it can be sent at once, is nearly full.
+</Step>
+<Step>
+### A limit in code
+
+Allow six turns and the run ends at 36 messages. The task is still not done, but you find out sooner and pay for less. A counter in your code does this, whatever the model wants.
+</Step>
+</Stage>
+
+A loop should be able to end in more ways than one:
+
+- **It is done.** The model replies without asking for another action.
+- **It has had enough turns.** A maximum number of turns is a common safeguard.<Cite id="building-agents" />
+- **It has spent enough.** You set a limit on money.
+- **A person says stop.**
+
+Only the first is the model's choice. The rest belong to your code and to you.
+
+<Level is="builder">
+
+### Set the limits yourself
+
+Don't assume that a tool has done it for you. In the Claude Agent SDK (checked December 2026), `max_turns` and `max_budget_usd` have no limit unless you set them. The budget is checked after each response arrives, so the final bill can go a little over.<Cite id="sdk-loop" />
+
+Hitting a limit is a result as well. Report what was finished and what was not, instead of ending in silence.
+
+</Level>
+
+<Level is="deep">
+
+### Why the bill bends upward
+
+If every message is the same size, turn *k* sends 2*k* − 1 messages. The total over *n* turns is:
+
+<math display="block"><mrow><munderover><mo>∑</mo><mrow><mi>k</mi><mo>=</mo><mn>1</mn></mrow><mi>n</mi></munderover><mo>(</mo><mn>2</mn><mi>k</mi><mo>−</mo><mn>1</mn><mo>)</mo><mo>=</mo><msup><mi>n</mi><mn>2</mn></msup></mrow></math>
+
+So twice as many turns means four times as much reading. This is our simplified model. Real messages differ in size, instructions and tool descriptions are sent too, and prompt caching lowers the price of the repeated beginning.<Cite id="sdk-loop" />
+
+</Level>
+
+## When is a loop worth it?
+
+Use an agent when you can't tell in advance how many steps a job needs, and can't write down a fixed path. Fixing a bug is like that: what you do next depends on what the last test showed.
+
+If you can write down the steps, write them down. For many jobs, one good call to a model is enough. Start simple, and add freedom only when it clearly improves the result.<Cite id="building-agents" />
+
+<Level is="builder">
+
+### What the freedom costs
+
+Agents cost more, and an early mistake can grow as later steps build on it.<Cite id="building-agents" /> In Anthropic's own data from 2025, agents used about 4 times as many tokens (the pieces of text that models read and bill by) as chats did. Systems with several agents used about 15 times as many. That is one company's usage, not a general rule.<Cite id="multi-agent" />
+
+The same team describes how its early research agents went wrong. They kept searching after they had enough, wrote search queries that were too long, and picked the wrong tools. Some started 50 helper agents for a simple question.<Cite id="multi-agent" />
+
+</Level>
+
+<Level is="deep">
+
+### Where the loop came from
+
+ReAct (2022) had a model alternate between a written thought, an action and an observation. A thought changes nothing outside the model. An action does, and it brings back an observation.<Cite id="react-paper" />
+
+With one or two examples in the prompt, it beat imitation and reinforcement learning baselines by 34 percentage points on ALFWorld, a text game about household tasks, and by 10 points on WebShop, a simulated shop.<Cite id="react" />
+
+It was not better at everything. On question answering it was competitive with chain-of-thought prompting, where a model reasons in writing without acting. Combining the two worked best.<Cite id="react-paper" />
+
+### Test the outcome, not the story
+
+An agent that says "booked" has not proved that a booking exists. Keep the *transcript*, what happened during the run, apart from the *outcome*, the state of the world afterwards. Where you can, check the outcome, and don't insist on one exact order of tools.
+
+Run each test several times, because the output varies. If an agent succeeds 75% of the time, three runs in a row all succeed only about 42% of the time (0.75 × 0.75 × 0.75).<Cite id="agent-evals" />
+
+</Level>
+
+## What to take away
+
+- An agent is a model in a loop: decide, act, observe, and decide again.
+- The model asks for actions. Ordinary code carries them out, and can refuse.
+- Real results, errors included, are what let it change course.
+- The record grows on every lap, and all of it is sent again.
+- Give every loop a limit that does not depend on the model.
+
+So far the tools have been boxes with a name on them. The next chapter opens them up: how a model learns which tools exist, how they connect to real services, and how an agent can remember something after the loop has ended.
+
+<Sources />

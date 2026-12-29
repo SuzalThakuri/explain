@@ -1,0 +1,289 @@
+A language model is not written, rule by rule. It is adjusted. It guesses the next token of real text, gets a score, and has its numbers nudged so that the same text would score a little better next time. This chapter follows that process, then the separate step that picks each word, and asks where in all this anyone checks the facts.
+
+<Stage scene="descent" alt="A block of hilly ground with contour lines. A yellow marble has rolled in short hops from a high corner down to a low basin, with a percentage above it.">
+
+<Step>
+### A map of how wrong you are
+
+Picture every possible setting of the model as a spot on this ground. The marble is the current setting. High ground means the model gave the real next token little chance. Low ground means it saw it coming.
+
+</Step>
+
+<Step>
+### Height is the loss
+
+The score has a name: loss. If the model gave the right token a small chance, loss is high. If it was nearly certain and right, loss is close to zero.
+
+<Level is="deep">
+
+Here the height is −ln(p), so each percentage matches its height exactly.
+
+</Level>
+</Step>
+
+<Step>
+### Feel for the way down
+
+The model can't see the map. It can only work out the slope where it stands: which small change to its numbers would lower the loss fastest. That direction is called the gradient.
+
+</Step>
+
+<Step>
+### Nudge, then look again
+
+Take a small step downhill. Measure again. Step again. The chance given to the right token climbs as the marble drops. No rule about language was typed in at any point.
+
+</Step>
+
+<Step>
+### Every sentence redraws the ground
+
+New text gives a new score, so the ground shifts and the marble moves on. This landscape is invented and has two directions. GPT-2 small, from 2019, has 124 million.<Cite id="gpt2-weights" />
+
+</Step>
+
+</Stage>
+
+## What all that nudging buys
+
+The first and longest round of training is called pretraining. Take a stretch of text, hide the next token, predict it, measure the miss, nudge, repeat. GPT-3 did this over 300 billion tokens.<Cite id="gpt3-2020" /> The largest Llama 3 model saw 15.6 trillion.<Cite id="llama3-2024" />
+
+To get good at that game, a model has to pick up spelling, grammar, and a great many facts, because true things are often written down. But look at what is being scored: did you predict the text? Nobody asks whether the text was right.
+
+A pretrained model continues text. It takes a second round, post-training, to make it behave like an assistant. For InstructGPT in 2022, OpenAI used three stages:<Cite id="ouyang-2022" />
+
+1. People wrote examples of good answers, and the model trained on those.
+2. People ranked several answers to the same question. A second model learned to predict their rankings.
+3. The first model was nudged towards answers the second model scored highly. This is reinforcement learning.
+
+It made a large difference. People preferred answers from the 1.3 billion parameter InstructGPT to those from GPT-3, which had 175 billion.<Cite id="ouyang-2022" /> The goal had moved from "likely text" to "answers people prefer", which is more useful, and still isn't the same as "true".
+
+<Aside title="It doesn't learn from your chat as you type">
+
+The model's numbers stay fixed while it writes. Examples in your prompt can steer an answer without changing the model at all.<Cite id="gpt3-2020" /> A provider may use chats to train a later version, depending on its policy.
+
+</Aside>
+
+<Level is="builder">
+
+### Changing a model you didn't train
+
+You can continue training a finished model on your own examples. This is fine-tuning. LoRA is a cheaper way to do it: freeze the original weights and train small add-on matrices beside them. On GPT-3 it cut the number of trained parameters by up to 10,000 times, and the add-ons can be merged in afterwards, so the model runs no slower.<Cite id="hu-2021" />
+
+Try examples in the prompt first. They cost no training at all.
+
+</Level>
+
+<Level is="deep">
+
+### The arithmetic of one nudge
+
+For one position the loss is the negative log of the probability given to the correct token:
+
+<math display="block"><mi>L</mi><mo>=</mo><mo>−</mo><mi>ln</mi><mo>⁡</mo><mi>p</mi><mo stretchy="false">(</mo><mtext>correct token</mtext><mo stretchy="false">)</mo></math>
+
+Its gradient on each logit is pleasantly simple: the probability the model gave, minus 1 for the correct token and minus 0 for the rest.
+
+<math display="block"><mfrac><mrow><mi>∂</mi><mi>L</mi></mrow><mrow><mi>∂</mi><msub><mi>z</mi><mi>i</mi></msub></mrow></mfrac><mo>=</mo><msub><mi>p</mi><mi>i</mi></msub><mo>−</mo><msub><mi>y</mi><mi>i</mi></msub></math>
+
+Here it is on four invented options where C is correct. The starting logits are 2, 1.5, 1 and 0, and the learning rate is 1.
+
+| Step | A | B | C (correct) | D | Loss |
+|---|---|---|---|---|---|
+| 0 | 47.4% | 28.7% | 17.4% | 6.4% | 1.747 |
+| 1 | 30.4% | 22.3% | 41.1% | 6.2% | 0.889 |
+| 2 | 18.7% | 14.8% | 61.6% | 4.9% | 0.484 |
+| 3 | 12.6% | 10.4% | 73.3% | 3.7% | 0.310 |
+
+Real training doesn't move the logits directly. It moves shared weights, averaged over many examples, so helping one sentence can hurt another. For scale, guessing evenly over GPT-2's 50,257 tokens gives a loss of 10.82.
+
+### How big, and on how much text
+
+Loss falls as a power law in parameters, data and compute.<Cite id="kaplan-2020" /> The Chinchilla study asked how to split a fixed budget and found that parameters and tokens should grow together. Its 70B model, trained on 1.4 trillion tokens, beat the 280B Gopher at equal compute.<Cite id="hoffmann-2022" /> That only optimises training cost. Llama 3's smaller models were trained well past that point on purpose, because a small model is cheaper to run.<Cite id="llama3-2024" />
+
+### Two ways to train on preferences
+
+InstructGPT's third stage maximises the reward minus a penalty for drifting too far from the supervised model, because the reward model is imperfect and can be gamed.<Cite id="ouyang-2022" /> DPO works towards the same objective from pairs of answers directly, with no separate reward model and no reinforcement learning loop.<Cite id="rafailov-2023" />
+
+Reasoning models add training on problems with checkable answers. DeepSeek-R1-Zero was rewarded for the final answer, not the working, and its score on the AIME 2024 maths contest rose from 15.6% to 77.9% during training.<Cite id="deepseek-r1" /> Whether this teaches new reasoning is disputed. Yue and colleagues found that base models catch up when given enough attempts, which suggests it mostly makes existing ability more reliable.<Cite id="yue-2025" />
+
+</Level>
+
+## Then something has to choose
+
+Training is over and the numbers are fixed. Given a prompt, the model now produces a chance for every token it knows. A separate step, called sampling, picks one of them. That step has settings of its own.
+
+<Stage scene="temperature" alt="Yellow beads stacked over the words cup, mug, glass, bowl, coffee, pot, kettle and pan. Most are piled on cup. A temperature dial behind points to 0.5.">
+
+<Step>
+### Two hundred beads of chance
+
+Each bead is half a percent. This is GPT-2 small's real forecast: "cup" leads with 16.4%, but well over half the beads lie on the tray, scattered across 50,249 other tokens.<Cite id="gpt2-weights" />
+
+</Step>
+
+<Step>
+### Turn the temperature up
+
+Temperature stretches or squeezes the gaps between scores. At 1.5 the field levels out. "Cup" drops to 2.7% and outsiders get a real chance. No beads were added. They only moved.
+
+</Step>
+
+<Step>
+### Turn it down
+
+At 0.5 the favourite takes over with 72.4%. The writing gets more predictable. The model hasn't learned anything new, and if its favourite were wrong, it would now be wrong more often.
+
+</Step>
+
+<Step>
+### Cut off the tail
+
+Top-p keeps the smallest group of tokens that reaches a set share, here 90%, and drops the rest.<Cite id="holtzman-2020" /> At this temperature four words are enough. The dropped beads are shared among them.
+
+</Step>
+
+<Step>
+### Draw one
+
+Now chance picks a bead. "Cup" was the likely winner. This time it's "mug", a perfectly good sentence. The token joins the text and the whole forecast starts again. At no point did anything check a fact.
+
+</Step>
+
+</Stage>
+
+## What the dial can and can't do
+
+Lower temperature gives steadier wording. Higher temperature gives more variety, and sooner or later more nonsense. Neither touches what the model learned. A low temperature is not a truth setting: it repeats the favourite more faithfully, right or wrong.
+
+You may never see these controls. They are general ideas, and many current models choose for you.
+
+<Level is="builder">
+
+### Check before you set it
+
+As of December 2026, support varies by provider and by model:
+
+- Anthropic removed `temperature`, `top_p` and `top_k` in API version 2026-10-21. Earlier versions reject non-default values on Claude 4.7 and later.<Cite id="anthropic-deprecations" />
+- Microsoft's Azure documentation lists them as unsupported on most OpenAI reasoning models.<Cite id="azure-reasoning" />
+- Open-weight models that you run yourself still expose them.
+
+Read your model's own documentation, and don't carry a setting over from an old project. Where you do have both, note how much one changes the other. For the prompt above, a 90% cut-off keeps very different numbers of tokens:
+
+| Temperature | Chance of "cup" | Tokens kept at top-p 0.9 |
+|---|---|---|
+| 0.5 | 72.4% | 4 |
+| 0.7 | 45.3% | 36 |
+| 1.0 | 16.4% | 1,033 |
+| 1.5 | 2.7% | 9,316 |
+
+These are our measurements on GPT-2 small, a 2019 model.<Cite id="gpt2-weights" /> A current model will give different figures.
+
+</Level>
+
+<Level is="deep">
+
+### Temperature as a formula
+
+Divide every logit by T before the softmax:<Cite id="holtzman-2020" />
+
+<math display="block"><msub><mi>p</mi><mi>i</mi></msub><mo>=</mo><mfrac><mrow><mi>exp</mi><mo>⁡</mo><mo stretchy="false">(</mo><msub><mi>z</mi><mi>i</mi></msub><mo>/</mo><mi>T</mi><mo stretchy="false">)</mo></mrow><mrow><munder><mo>∑</mo><mi>j</mi></munder><mi>exp</mi><mo>⁡</mo><mo stretchy="false">(</mo><msub><mi>z</mi><mi>j</mi></msub><mo>/</mo><mi>T</mi><mo stretchy="false">)</mo></mrow></mfrac></math>
+
+Two tokens whose logits differ by d have odds of e raised to d/T. "Cup" and "mug" are 1.18 apart, so "cup" is about 3.2 times as likely at T = 1 and about 10.6 times at T = 0.5. As T approaches 0 the favourite takes everything. T = 0 itself would divide by zero, so software treats it as a special case: take the top token.
+
+</Level>
+
+## When a guess sounds like knowledge
+
+A false statement that sounds plausible is called a hallucination.<Cite id="openai-hallucinate-2025" /> It is tempting to picture a fault, some part that broke. Follow one through the machine and nothing has broken.
+
+<Stage scene="same-machine" alt="Two identical drums with their lids raised. In the left one a single tall yellow pin stands over a low field. In the right one hundreds of pins are the same height. A stylus rests on one pin in each.">
+
+<Step>
+### Two answers, one machine
+
+One question is about a famous fact. The other is about Mara, a private person we made up, whose birthday the training text never mentioned. Both answers come out fluent, complete and equally sure of themselves.
+
+</Step>
+
+<Step>
+### Lift the lids
+
+Inside, the forecasts look nothing alike. "Paris" was written down countless times, so it towers over the rest. For the birthday, one date is about as likely as another. The pin heights are illustrative.
+
+</Step>
+
+<Step>
+### It lands anyway
+
+The same step runs in both: pick a token. On the right it picks one date out of 365, and the real date is a different pin. A guess like this is right about once in 365 tries.
+
+</Step>
+
+<Step>
+### The label comes from outside
+
+Close the lids and the two answers look alike again. "True" and "false" were not made in either drum. Someone had to look them up.
+
+</Step>
+
+</Stage>
+
+## Why it doesn't just say "I don't know"
+
+It could. "I don't know" is only text, and a model can be trained to produce it. The trouble is what gets rewarded.
+
+Think of an exam where a wrong answer costs nothing. A blank scores zero, so you should always guess. A 2025 paper by researchers at OpenAI and Georgia Tech argues that most model tests are marked this way, and so models are tuned to guess.<Cite id="kalai-2025" /> It is a theory with evidence behind it. Whether new marking schemes will fix deployed systems hasn't been shown yet.
+
+The comparison has a limit. A student usually knows they are bluffing. A model has no dependable inner alarm, and "bluffing" suggests an intention it need not have.
+
+Some habits help:
+
+- **Say that not knowing is fine.** Tell the model it may answer "I don't know".
+- **Give it the source.** Paste in the document and ask for answers from that.
+- **Check what matters.** Open the source, especially for names, dates, numbers and quotations.
+
+<Level is="builder">
+
+### Accuracy alone hides the problem
+
+OpenAI published this comparison on a test of short factual questions called SimpleQA:<Cite id="openai-hallucinate-2025" />
+
+| Model | Right | Wrong | Declined to answer |
+|---|---|---|---|
+| gpt-5-thinking-mini | 22% | 26% | 52% |
+| o4-mini | 24% | 75% | 1% |
+
+Rank by accuracy and o4-mini wins by two points. It was also wrong almost three times as often. If you test your own system, count wrong answers and declined answers separately, and mark a confident error as worse than a decline.
+
+Looking things up before answering, known as retrieval, helps. It doesn't remove the pressure to guess when the search finds nothing.<Cite id="kalai-2025" /> Decide what your system should do in that case.
+
+</Level>
+
+<Level is="deep">
+
+### Setting a price on being wrong
+
+The paper proposes telling the model a confidence threshold t. A right answer earns 1 point, "I don't know" earns 0, and a wrong answer costs:<Cite id="kalai-2025" />
+
+<math display="block"><mfrac><mi>t</mi><mrow><mn>1</mn><mo>−</mo><mi>t</mi></mrow></mfrac></math>
+
+Answering then pays only when confidence is above t. At t = 0.5 a mistake costs 1 point. At t = 0.9 it costs 9. Take the birthday: with no penalty a guess averages about +0.003 points, better than silence. With a 9-point penalty it averages about −8.97, and silence wins.
+
+### Where the errors start
+
+Some errors come from pretraining itself. For facts with no pattern, such as birthdays, the paper ties the error rate to how many facts appear only once in training. If 20% do, expect a base model to be wrong on at least about 20% of them.<Cite id="kalai-2025" /> An earlier result shows this holds for calibrated models even when the training data has no errors.<Cite id="kalai-2024" /> It is a statement about base models, not proof that every system must hallucinate: one that declines to answer can avoid it.<Cite id="kalai-2025" />
+
+Anthropic has looked inside a Claude model for the same behaviour. It found a "can't answer" circuit that is on by default and is switched off when a name is recognised. If the name is familiar but the facts are missing, that switch can misfire.<Cite id="anthropic-tracing-2025" />
+
+</Level>
+
+## What to take away
+
+- Training nudges a model's numbers to make real text, and later preferred answers, more likely.
+- Sampling chooses one token from the result. Its settings change the variety, not the knowledge.
+- Neither step checks whether a statement is true. That check has to come from somewhere else.
+
+So give the model somewhere else to look. Let it run a search, open a file or do a sum, read the result, and decide what to do next. That is an agent, and it is where the next chapter begins.
+
+<Sources />

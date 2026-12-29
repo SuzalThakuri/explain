@@ -1,0 +1,88 @@
+---
+// The visitor does the choosing. tree.json holds GPT-2 small's four likeliest next tokens for every path of
+// four choices (t token, p percent) and the ending it writes if it then always takes the likeliest (e).
+import tree from './tree.json';
+const START = 'She poured the coffee into the';
+---
+<section class="turn" aria-labelledby="your-turn" data-turn>
+  <p class="ask"><b id="your-turn">Pick the next token.</b> <span data-left>Four choices, then GPT-2 finishes.</span></p>
+  <p class="text" aria-live="polite"><span>{START}</span><span class="mine" data-mine></span><span class="rest" data-rest></span><span class="caret" data-caret aria-hidden="true"></span></p>
+  <div class="options" data-options>
+    {tree.c.map(({ t, p }) => <button type="button" disabled style={`--p:${p}`}><b>{t.trim()}</b><span>{p.toFixed(1)}%</span></button>)}
+  </div>
+  <div class="tools">
+    <button type="button" data-back disabled>Undo</button>
+    <button type="button" data-reset disabled>Start again</button>
+  </div>
+  <noscript>Choosing needs JavaScript. The two roads above show the same thing.</noscript>
+</section>
+
+<script>
+  import tree from './tree.json';
+  interface Node { t?: string; p?: number; c?: Node[]; e?: string }
+
+  const root = document.querySelector<HTMLElement>('[data-turn]')!;
+  const find = <T extends HTMLElement>(name: string) => root.querySelector<T>(`[data-${name}]`)!;
+  const mine = find('mine'), rest = find('rest'), left = find('left'), options = find('options'), caret = find('caret');
+  const back = find<HTMLButtonElement>('back'), reset = find<HTMLButtonElement>('reset');
+  const path: Node[] = [];
+  /** Line breaks are tokens too; give them a visible name. */
+  const name = (t: string) => t.trim() || (t === '\n\n' ? 'blank line' : 'new line');
+
+  function show() {
+    const node: Node = path.at(-1) ?? tree;
+    mine.textContent = path.map((n) => n.t).join('');
+    rest.textContent = node.e ?? '';
+    caret.hidden = !node.c;
+    const n = 4 - path.length;
+    left.textContent = n === 4 ? 'Four choices, then GPT-2 finishes.'
+      : n ? `${n} more, then GPT-2 finishes.`
+        : node.e ? 'GPT-2 wrote the rest, always taking the likeliest token.' : 'The sentence ends here.';
+    options.replaceChildren(...(node.c ?? []).map((choice) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.style.setProperty('--p', String(choice.p));
+      const word = document.createElement('b');
+      word.textContent = name(choice.t!);
+      const share = document.createElement('span');
+      share.textContent = `${choice.p!.toFixed(1)}%`;
+      button.append(word, share);
+      button.onclick = () => { path.push(choice); show(); focus(); };
+      return button;
+    }));
+    back.disabled = reset.disabled = !path.length;
+  }
+  /** The button just pressed may be gone, so keep the keyboard on the next one. */
+  const focus = () => (options.querySelector('button') ?? reset).focus({ preventScroll: true });
+  back.onclick = () => { path.pop(); show(); focus(); };
+  reset.onclick = () => { path.length = 0; show(); focus(); };
+  show();
+</script>
+
+<style is:global>
+  .prose > .turn { max-width: 56rem; border-block: 1px solid var(--line); padding-block: 1.75rem; margin-block: 2.5rem; }
+  .turn p { margin: 0; }
+  .turn .ask { color: var(--muted); }
+  .turn .ask b { color: var(--text); }
+  .turn .text { font: 700 clamp(1.5rem, 3.4vw, 2.5rem)/1.25 var(--display); font-stretch: 90%; margin-block: 1rem 1.5rem; min-height: 3.75em; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .turn .mine { color: var(--accent); }
+  .turn .rest { color: var(--muted); }
+  .turn .caret { display: inline-block; width: 1.6em; margin-left: 0.25em; border-bottom: 4px solid var(--accent); }
+  .turn .caret[hidden] { display: none; }
+  .turn .options { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.75rem; min-height: 5.5rem; }
+  .turn button { font: inherit; color: var(--text); background: none; border: 1px solid var(--line); border-radius: 3px; padding: 0.6rem 0.9rem; cursor: pointer; }
+  /* The bar under each choice is its probability; the full width is 100%. */
+  .turn .options button {
+    display: flex; flex-direction: column; text-align: left; border-bottom: 0; padding-bottom: 0.9rem;
+    background: linear-gradient(var(--accent), var(--accent)) left bottom / calc(var(--p) * 1%) 5px no-repeat,
+      linear-gradient(var(--line), var(--line)) left bottom / 100% 5px no-repeat, var(--surface);
+  }
+  .turn .options span { color: var(--muted); font-size: 1rem; }
+  .turn button:hover:not(:disabled) { border-color: var(--accent); }
+  .turn .tools button:disabled { color: var(--muted); cursor: default; }
+  .turn .tools { display: flex; gap: 0.75rem; margin-top: 1rem; }
+  @media (max-width: 48rem) {
+    .turn .options { grid-template-columns: 1fr 1fr; min-height: 12rem; }
+    .turn .text { min-height: 6.25em; }
+  }
+</style>

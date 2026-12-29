@@ -1,0 +1,16 @@
+---
+/** A row of tokens with the id each one maps to. A dot marks a leading space. */
+interface Props { pieces: [string, number][]; label: string }
+const { pieces, label } = Astro.props;
+---
+<ol class="tokens" aria-label={label}>
+  {pieces.map(([text, id]) => <li><b>{text.startsWith(' ') && <i aria-label="space">&middot;</i>}{text.trim()}</b> <span>{id}</span></li>)}
+</ol>
+
+<style>
+  .tokens { display: flex; flex-wrap: wrap; gap: 0.75rem 3px; padding: 0 !important; list-style: none; }
+  .tokens li { margin: 0 !important; text-align: center; }
+  b { display: block; padding: 0.25rem 0.6rem; background: var(--text); color: var(--ground); font-size: 1.25rem; font-weight: 650; }
+  i { color: #4a6b70; font-style: normal; }
+  span { font-size: 1rem; color: var(--accent); font-variant-numeric: tabular-nums; }
+</style>

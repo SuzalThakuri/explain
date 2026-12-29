@@ -1,0 +1,13 @@
+---
+import Base from '../layouts/Base.astro';
+import { chapters } from '../data/chapters';
+---
+<Base title="Page not found" description="There is no page at this address.">
+  <div class="prose">
+    <h1 style="margin-block: 4rem 2rem">This part is missing</h1>
+    <p>There’s no page at this address. It may have moved, or the link has a typo. Go back to the <a href="/">home page</a>, open the <a href="/playground">playground</a> or pick a chapter:</p>
+    <ol>
+      {chapters.map((c) => <li><a href={`/learn/${c.slug}`}>{c.title}</a></li>)}
+    </ol>
+  </div>
+</Base>

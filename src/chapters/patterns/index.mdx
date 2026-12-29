@@ -1,0 +1,323 @@
+import { chaining, routing, parallel, orchestrator, evaluator } from '../../flow/graphs';
+
+Most useful AI features are one good model call. When one call is not enough, you can arrange several. There are two ways to do that. In a **workflow**, your code decides which call comes next. In an **agent**, the model decides.<Cite id="building-agents" />
+
+That choice settles most of what follows: what a job costs, how long it takes, and whether you can say in advance what will happen.
+
+<Stage scene="runs" alt="Two groups of threads with a bead for each model call. The workflow: a cable that splits into three fixed branches. The agent: twenty threads tangling in different directions and ending in different places.">
+<Step>
+
+### One call
+
+Each thread is one run of the same job, and each bead is one model call. Here are 20 runs of a single call. They all take the same route, so they look like one cable.
+
+</Step>
+<Step>
+
+### A workflow
+
+Now code sorts the job after the first call and sends it down one of three branches. Runs differ, but only between routes you built. You can test every one of them.
+
+</Step>
+<Step>
+
+### An agent
+
+Here the model picks each move. No two runs match. That is useful when nobody could have drawn the route beforehand, and it is why agents are harder to test.
+
+</Step>
+<Step>
+
+### Pull the threads straight
+
+Length is now cost. One call costs the same every time. The workflow has two known prices. The agent could cost anything up to the limit you set, where three runs were stopped.
+
+These counts are illustrative.
+
+</Step>
+</Stage>
+
+## Start with one call
+
+Find the simplest arrangement that does the job. Add structure only when it measurably helps.<Cite id="building-agents" /> For many jobs one call is enough, perhaps with a few examples in the prompt and some looked-up facts.<Cite id="building-agents" />
+
+"Measurably" is the word that saves you money. Collect a few dozen real inputs and write down what a good answer looks like for each. Run the single call on all of them. Now you have a score, and every pattern below has to beat it by enough to pay for its extra calls.
+
+<Level is="builder">
+
+For each version, record four things on the same set of inputs: how often it is right, how long it takes, how many tokens it uses and what it costs. If a pattern improves the first and you can live with the other three, keep it.
+
+Keep the inputs that once failed. Run them again after every change, because a prompt edit that fixes one case can quietly break another.
+
+</Level>
+
+<Level is="deep">
+
+Autonomy raises cost and lets errors compound.<Cite id="building-agents" /> One published data point: in Anthropic's own 2025 data, agents used about 4 times the tokens of a chat, and systems of several agents about 15 times.<Cite id="multi-agent" /> That is one company's traffic, so treat it as a sense of scale and not a rule.
+
+The line between the two is not a wall. A fixed graph can contain a step that is itself an agent.<Cite id="langgraph" /> That is often a good compromise: the uncertain part is boxed in, and the steps around it stay testable.
+
+</Level>
+
+## Five ways to arrange the calls
+
+Anthropic's 2024 guide "Building effective agents" names five workflow patterns.<Cite id="building-agents" /> Other companies count and name them differently, but the shapes recur. To see how they differ, send one email through all five. A customer writes that a parcel came late and the contents were broken.
+
+<Stage scene="replumb" alt="A bench with round model-call stations joined by glass pipes. A lead station on the left feeds two worker stations, which both feed a fourth station on the right. Four beads on the bench count four model calls.">
+<Step>
+
+### Chaining
+
+A fixed line. One call extracts the facts. The square block is ordinary code: it checks that the order number exists, then lets the capsule through. A second call drafts the reply. Two calls, one after the other.
+
+</Step>
+<Step>
+
+### Routing
+
+The same blocks become a junction. The first call only sorts. This email goes to the damage specialist, and the other two pipes stay empty. Still two calls, however many branches you add.
+
+</Step>
+<Step>
+
+### Parallelization
+
+Say the reply is drafted. Three checks read it at the same moment: policy, facts and tone. The code block waits for all three, then combines them. Three calls, in about the time of the slowest.
+
+</Step>
+<Step>
+
+### Orchestrator and workers
+
+At first the middle of the bench is empty. The lead reads the email, finds two problems and calls for two workers. Only then do the pipes appear. This email takes four calls. A messier one could take six.
+
+</Step>
+<Step>
+
+### Evaluator and optimizer
+
+A loop. The first draft scores 2 of 3 because it has no apology. The reason travels back, and the second draft scores 3 of 3. Two rounds make four calls, and a third round would make six.
+
+</Step>
+</Stage>
+
+Compare where the shape comes from. In four of the five you laid the pipes before the email arrived. In the orchestrator, a model decided how many there would be. All five are still workflows: the possible stages are yours.
+
+Next, run each one yourself. The runs are simulated, so nothing is sent to a model.
+
+<Aside title="A kitchen, for remembering them">
+
+An assembly line, a host at the door, cooks working side by side, a head chef, and a taster who sends plates back. The comparison breaks in one place. Cooks share a room and overhear each other. Separate model calls know only what you pass to them.
+
+</Aside>
+
+## Chaining: one step feeds the next
+
+You split a job into small calls that run in a fixed order. Between them you can put a **gate**: a check, usually plain code, that stops bad work before the next call builds on it.
+
+<Flow graph={chaining} />
+
+**Use it when** the job splits cleanly into fixed steps.<Cite id="building-agents" /> Writing an outline, checking it, then writing the text is a typical case.
+
+**Skip it when** the steps change from one input to the next. You would end up with a line full of exceptions.
+
+**What it costs.** One call per step, and the waits add up. You trade speed for accuracy.<Cite id="building-agents" />
+
+<Level is="builder">
+
+Early mistakes travel. If the first call misreads the brief, every later call builds neatly on the error. Put a gate after the step whose failure would be most expensive, and make it code if you can: does the order number exist, is the JSON valid, are all five points present?
+
+</Level>
+
+## Routing: sort first, then specialise
+
+The first call names a category and nothing else. Your code then sends the input to a prompt written for that category.
+
+<Flow graph={routing} />
+
+**Use it when** inputs fall into distinct groups and the sorting can be done accurately.<Cite id="building-agents" />
+
+**Skip it when** the groups blur. A message that is half complaint and half refund request has no right door.
+
+**What it costs.** One small extra call. It can pay for itself, because easy inputs can go to a cheaper model.<Cite id="building-agents" />
+
+<Level is="builder">
+
+A wrong route ruins everything after it, and the answer may still sound confident. Test the router alone, with labelled examples. Add an "unsure" category that goes to a general prompt or a person.
+
+A small, fast model is often enough for the sorting. As of December 2026, Anthropic describes Claude Haiku 5.5 as suited to high-volume classification and routing.<Cite id="claude-models" />
+
+</Level>
+
+## Parallelization: several calls at once
+
+You decide the split in advance, start the calls together and combine what comes back. There are two versions. **Sectioning** gives each call a different part of the job. **Voting** gives every call the same job and compares the answers.<Cite id="building-agents" />
+
+<Flow graph={parallel} />
+
+**Use it when** the parts do not depend on each other, or when you want more confidence than one answer gives.<Cite id="building-agents" />
+
+**Skip it when** one part needs another's result. The calls cannot see each other.
+
+**What it costs.** It is faster, not cheaper. You pay for every call but wait only for the slowest.
+
+<Level is="builder">
+
+Plan the combining step before you start. Two sections can contradict each other, and something has to settle it. A rule in code, such as "any serious finding blocks the release", is easier to trust than another model call.
+
+Voting has a trap: agreement is not proof. If every call shares the same blind spot, five votes give you the same wrong answer five times.
+
+</Level>
+
+## Orchestrator and workers: decide the split on arrival
+
+A lead call reads the input and works out the subtasks. Workers do them, and a last call joins the results. Try both tasks below and watch the shape change.
+
+<Flow graph={orchestrator} />
+
+**Use it when** you cannot know the subtasks until you have seen the input.<Cite id="building-agents" /> A code change might touch one file or twenty.
+
+**Skip it when** the subtasks are always the same. That is parallelization, and your code can do the splitting for nothing.
+
+**What it costs.** It depends on the input, and it can grow. Every job pays for the lead and the joining call, even a job with one worker.
+
+<Level is="builder">
+
+On a diagram this looks just like parallelization. The difference is who defines the subtasks: your code beforehand, or the lead call from this input.<Cite id="building-agents" />
+
+Vague briefs lead to workers repeating each other or leaving gaps. Give each one an objective, an output format, guidance on tools and sources, and clear boundaries.<Cite id="multi-agent" /> A small brief might look like this:
+
+```json
+{
+  "objective": "Find 2025 battery recycling rates",
+  "output": "3 facts with URLs",
+  "tools": ["search"],
+  "not_in_scope": "prices"
+}
+```
+
+Set a maximum number of workers. Otherwise the lead sets it for you.
+
+</Level>
+
+<Level is="deep">
+
+What if the workers are full agents, each with its own loop? In 2025 Anthropic reported that a Claude Opus 4 lead with Sonnet 4 subagents beat a single Opus 4 agent by 90.2% on its internal research evaluation.<Cite id="multi-agent" /> It also reported that parallel subagents and tool calls cut research time by up to 90% for complex queries.<Cite id="multi-agent" />
+
+Read that with care. It is one vendor's result on its own test. The gain came partly from using more tokens. The same report says the approach suits broad questions that split apart, and suits work with shared context or many dependencies less well.<Cite id="multi-agent" />
+
+</Level>
+
+## Evaluator and optimizer: draft, judge, repeat
+
+One call writes. Another judges the result against written criteria and sends back reasons. The writer tries again.
+
+<Flow graph={evaluator} />
+
+**Use it when** you have clear criteria and feedback measurably improves the next attempt.<Cite id="building-agents" />
+
+**Skip it when** nobody can say what "better" means. The judge will still find something to change.
+
+**What it costs.** At least two calls per round, one after the other.
+
+<Level is="builder">
+
+Cap the rounds, and decide what happens at the cap: return the best attempt so far, or hand it to a person. Without a cap the loop can polish forever.
+
+Send back the reason, not only the verdict. "Fail: 51 characters, the limit is 50" gives the writer something to fix. And if code can check a rule, let code check it. It is cheaper and does not change its mind.
+
+</Level>
+
+## How to choose
+
+Work down this list and stop at the first line that fits.
+
+1. **One good call passes your test set.** Stop here.
+2. **You can write the steps down now.** Use chaining.
+3. **Inputs come in clear kinds that need different handling.** Use routing.
+4. **The parts are independent and always the same.** Use parallelization.
+5. **The parts depend on the input.** Use an orchestrator with workers.
+6. **You can say exactly what good means, and a first draft often falls short.** Use an evaluator.
+7. **You cannot predict the steps at all.** Use an agent, with limits. Chapter 5, [the agent loop](/learn/agent-loop), covers how.
+
+Patterns combine. A router can send its hardest category to an orchestrator and answer the rest with one call. Add one piece at a time and run your test set again each time.
+
+To compare the shapes side by side, open the [workflow playground](/playground).
+
+<Aside title="These are not levels to climb">
+
+It is easy to read the list as a ladder with agents at the top. The patterns are options. A single call that works is a better design than an agent that also works.<Cite id="building-agents" /> More agents do not mean better answers either: they help with some tasks, and use far more tokens.<Cite id="multi-agent" />
+
+</Aside>
+
+<Level is="builder">
+
+### The five side by side
+
+| Pattern | Who picks the path | Calls per job | Waiting time | Watch for |
+| --- | --- | --- | --- | --- |
+| Chaining | Your code | One per step | Steps add up | Early errors carried forward |
+| Routing | A model, from your list | Two | Sort, then answer | A confident wrong route |
+| Parallelization | Your code | One per part or vote | The slowest call | Results that clash |
+| Orchestrator and workers | A model, per input | Lead, workers, join | Lead, slowest worker, join | Vague briefs, growing cost |
+| Evaluator and optimizer | Your code, on a model's verdict | Two or more per round | Rounds add up | Endless polishing |
+
+The counts describe the basic form of each. Your version may add calls.
+
+### You may not need a framework
+
+Many patterns take a few lines of code against a model API, and a framework can hide the prompts you need to debug.<Cite id="building-agents" /> Here `ask` stands for your own function that sends one prompt and returns the text.
+
+```js
+// Chaining, with a gate
+const facts = JSON.parse(await ask(`Extract the order number as JSON: ${email}`));
+if (!orders.has(facts.order)) return handToPerson(email);
+const reply = await ask(`Draft a reply using ${JSON.stringify(facts)}`);
+
+// Parallelization
+const checks = await Promise.all(
+  [policy, accuracy, tone].map((rule) => ask(`${rule}\n\n${reply}`))
+);
+
+// Evaluator, capped at three rounds
+let draft = await ask(brief);
+for (let round = 1; round <= 3; round++) {
+  const verdict = await ask(`${criteria}\n\n${draft}`);
+  if (verdict.startsWith('PASS')) return draft;
+  draft = await ask(`${brief}\n\nFix this: ${verdict}\n\n${draft}`);
+}
+return handToPerson(draft);
+```
+
+Before real use, set a timeout on each call and a total budget for the job, and decide what to return when either runs out.
+
+### Who may press the button
+
+Give each call only the tools it needs. A pattern may prepare something you cannot undo, such as a refund or an email. Let a code check or a person release it.
+
+</Level>
+
+<Level is="deep">
+
+### State, limits and hostile text
+
+**Merging state.** Parallel branches that write to one place can overwrite each other. In LangGraph, branches append to shared state through a reducer such as `operator.add`.<Cite id="langgraph-interrupts" />
+
+**Defaults are not limits.** Since LangGraph 1.1.4 the default recursion limit has been 10,007 super-steps, so set your own `recursion_limit`.<Cite id="langgraph-graph" />
+
+**Regression tests.** Keep a set of tasks the system already handles and that should pass nearly every time.<Cite id="agent-evals" /> A drop there warns you that a change broke something.
+
+**One worker can mislead another.** A compromised agent can inject instructions into its peers.<Cite id="owasp-agency" /> Treat worker output as data, not as orders. Keep powerful tools out of any step that reads text from strangers.
+
+</Level>
+
+## What to take away
+
+- Start with one call and a set of test inputs. Add structure when the score says so.
+- If your code picks the path, it is a workflow. If the model picks the path, it is an agent.
+- The five patterns answer different needs. Choose by the shape of the job, not by how advanced it sounds.
+- Anything that can repeat or grow needs a limit that you set.
+
+The next chapter puts this to work. You will build one research assistant, with a person approving the last step, in three different tools.
+
+<Sources />

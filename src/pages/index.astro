@@ -1,12 +1,219 @@
 ---
 import Base from '../layouts/Base.astro';
+import Stage from '../components/Stage.astro';
+import Step from '../components/Step.astro';
 import { chapters } from '../data/chapters';
+
+const genai = chapters.filter((c) => c.track === 'genai');
+const agentic = chapters.filter((c) => c.track === 'agentic');
+const levels = [
+  ['beginner', 'Beginner', 'The ideas in plain words. No code or maths needed.'],
+  ['builder', 'Builder', 'Adds how to put each idea to work, with real settings and code.'],
+  ['deep', 'Deep dive', 'Adds the maths, the original papers and what people still argue about.'],
+];
 ---
-<Base title="Explain" description="How generative and agentic AI work, from the first token to your own agent.">
-  <div class="prose">
-    <h1 style="margin-block: 4rem 2rem">Explain</h1>
-    <ol>
-      {chapters.map((c) => <li><a href={`/learn/${c.slug}`}>{c.title}</a><br />{c.summary}</li>)}
-    </ol>
+<Base title="Explain" description="Take AI apart: how generative and agentic AI work, from the first token to your own agent.">
+  <link rel="preload" as="image" href="/posters/_home--machine.webp" fetchpriority="high" />
+  <div class="home">
+    <Stage scene="_home/machine" alt="A white ceramic sphere with a wedge cut out, showing four yellow mechanisms stacked inside. Four pink rings lie on the floor around its stand.">
+      <Step>
+        <h1><span>Take AI</span> <span>apart</span></h1>
+        <p class="lead">See how it works, one piece at a time. Then build an agent of your own.</p>
+        <p><a href="#tracks">Skip to the chapters</a></p>
+      </Step>
+      <Step>
+        <img class="still" src="/posters/_home--machine-2.webp" alt="The sphere opened: four yellow mechanisms float apart in a line, their white casing behind them." loading="lazy" />
+        <h2>Inside is a model that writes</h2>
+        <p>This half is generative AI. It cuts text into pieces, works out how they relate, and predicts what comes next. It learned to do that from examples.</p>
+      </Step>
+      <Step>
+        <img class="still" src="/posters/_home--machine-3.webp" alt="The sphere closed again, with four pink rings tilted around it like a gyroscope." loading="lazy" />
+        <h2>Around it, a system that acts</h2>
+        <p>This half is agentic AI. The same model runs in a loop: it picks a tool, looks at what came back and decides what to do next.</p>
+      </Step>
+      <Step>
+        <img class="still" src="/posters/_home--machine-4.webp" alt="All the parts laid out in rows: four yellow parts numbered 1 to 4 and four pink rings numbered 5 to 8." loading="lazy" />
+        <h2>Eight parts, eight chapters</h2>
+        <p>Each chapter picks up one of these parts and takes it apart in turn, as you scroll.</p>
+      </Step>
+    </Stage>
+
+    <section class="about">
+      <h2>What you’ll come away with</h2>
+      <p>You’ll know what happens between your question and the answer, why a model can be confidently wrong, and what turns one into an agent. By the end you’ll have a plan for an agent that does research and asks you before it sends anything.</p>
+      <p>It’s for anyone curious about AI, whether you’ve never written code or you already ship software.</p>
+    </section>
+
+    <nav class="start" aria-label="Where to start">
+      <a href={`/learn/${genai[0]!.slug}`} data-track="genai"><strong>New here?</strong> <span>Start with chapter {genai[0]!.order}, {genai[0]!.title.toLowerCase()}</span></a>
+      <a href={`/learn/${agentic[0]!.slug}`} data-track="agentic"><strong>Know the basics?</strong> <span>Start at {agentic[0]!.title.toLowerCase()}, chapter {agentic[0]!.order}</span></a>
+    </nav>
+
+    <div id="tracks" class="tracks">
+      <section class="stack" data-track="genai">
+        <h2>Generative AI</h2>
+        <p>How a model turns your words into its own.</p>
+        <ol start={genai[0]!.order}>
+          {genai.map((c) => <li><span class="number" aria-hidden="true">{c.order}</span><div><h3><a href={`/learn/${c.slug}`}>{c.title}</a></h3><p>{c.summary}</p></div></li>)}
+        </ol>
+      </section>
+      <section class="ring" data-track="agentic">
+        <h2>Agentic AI</h2>
+        <p>What you build around a model so it can get things done.</p>
+        <ol start={agentic[0]!.order}>
+          {agentic.map((c) => <li><span class="number" aria-hidden="true">{c.order}</span><div><h3><a href={`/learn/${c.slug}`}>{c.title}</a></h3><p>{c.summary}</p></div></li>)}
+        </ol>
+      </section>
+    </div>
+
+    <fieldset class="levels">
+      <legend><h2>Read as deep as you like</h2></legend>
+      <p>Every chapter has three levels, and each one adds to the one before. Pick one now and change it at any time from the top of a chapter.</p>
+      {levels.map(([value, name, text]) => (
+        <label><input type="radio" name="home-level" value={value} autocomplete="off" /><strong>{name}</strong><span>{text}</span></label>
+      ))}
+    </fieldset>
+
+    <section class="play" data-track="agentic">
+      <div>
+        <h2>Run a workflow yourself</h2>
+        <p>The playground has six ways to wire up an agent. Step through one, watch the messages move, and in the research one decide whether the result gets sent. The runs are simulated, so there’s nothing to sign up for.</p>
+        <p><a class="go" href="/playground">Open the playground</a></p>
+      </div>
+      <svg viewBox="0 0 420 200" aria-hidden="true">
+        <path d="M50 100H150M150 100C190 100 180 45 230 45S270 100 310 100M150 100C190 100 180 155 230 155S270 100 310 100M310 100H380" />
+        <g><rect x="26" y="76" width="48" height="48" /><rect x="126" y="76" width="48" height="48" /><rect x="206" y="21" width="48" height="48" /><rect x="206" y="131" width="48" height="48" /></g>
+        <circle class="gate" cx="310" cy="100" r="30" /><path class="tick" d="M297 101l9 9 17-19" />
+        <circle class="end" cx="386" cy="100" r="12" />
+        <circle class="message" r="8" />
+      </svg>
+    </section>
   </div>
 </Base>
+
+<script>
+  // The opening picture stands in for the scene until the scene is drawing.
+  const stage = document.querySelector('.home .stage')!;
+  const engine = () => (window as unknown as { __engine?: { progress: number | null } }).__engine;
+  const wait = setInterval(() => {
+    if (engine()?.progress == null) return;
+    clearInterval(wait);
+    stage.classList.add('ready');
+  }, 50);
+
+  // The level switch in the header owns this setting; these radios only drive it.
+  const radio = (scope: string, value?: string) => document.querySelector<HTMLInputElement>(`${scope} [value="${value}"]`)!;
+  radio('.levels', document.documentElement.dataset.level).checked = true;
+  document.querySelector('.levels')!.addEventListener('change', (event) => {
+    const target = radio('.level-switch', (event.target as HTMLInputElement).value);
+    target.checked = true;
+    target.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+</script>
+
+<style>
+  .home { overflow-x: clip; }
+  h1 { display: grid; font-size: clamp(3.5rem, 8.2vw, 8rem); line-height: 0.88; margin-bottom: 1.5rem; }
+  h1 span { white-space: nowrap; }
+  h1 span:first-child { font-stretch: 62%; }
+  h1 span:last-child { font-stretch: 105%; }
+  .lead { font-size: 1.375rem; line-height: 1.45; }
+  .home :global(.step:nth-child(3)) { --accent: var(--agentic); }
+  .home :global(.step:first-child) { min-height: calc(100svh - var(--header)); }
+  .home :global(.step:first-child .plate::after) { display: none; }
+
+  /* Pictures sit exactly where the engine draws: a square view centred in the space beside the text. */
+  .home :global(.poster), .still { display: block; position: absolute; max-width: none; margin: 0; aspect-ratio: 4 / 3; width: auto; }
+  .home :global(.poster) {
+    --free: calc(100vw - var(--gutter) + 1.5rem - var(--column) - 4vw);
+    height: min(100svh - 4rem, var(--free)); left: calc(var(--gutter) - 1.5rem + var(--column) + 2vw + var(--free) / 2);
+    top: calc(50svh - var(--header) + 2rem); translate: -50% -50%; transition: opacity 0.3s, visibility 0.3s;
+  }
+  :global(html:not([data-still])) .home :global(.stage.ready:not([data-still]) .poster) { opacity: 0; visibility: hidden; }
+  .still { display: none; left: calc(100% + 1vw); top: 50%; translate: 0 -50%; width: min(56vw, 60rem); }
+  :global(:is([data-still], html:not([data-js]))) .still { display: block; }
+
+  .about, .start, .tracks > section, .levels, .play { margin-inline: var(--gutter); }
+  .home p { max-width: var(--measure); }
+
+  .about { margin-block: 7rem 4rem; }
+  .about h2 { margin-bottom: 1.5rem; max-width: 18ch; }
+  @media (min-width: 60rem) {
+    .about { display: grid; grid-template-columns: 5fr 7fr; column-gap: 4rem; }
+    .about h2 { grid-row: span 2; }
+    .about p { margin: 0 0 1.25rem; }
+  }
+
+  /* Two doors. The one you point at gets the room. */
+  .start { display: flex; flex-wrap: wrap; gap: 4px; }
+  .start a {
+    flex: 1 1 18rem; min-height: 13rem; padding: 1.5rem; display: flex; flex-direction: column; justify-content: space-between; gap: 2rem;
+    background: var(--accent); color: var(--ground); text-decoration: none; transition: flex-grow 0.35s cubic-bezier(0.2, 0.7, 0.1, 1);
+  }
+  .start strong { font: 800 clamp(1.875rem, 3.6vw, 3.25rem)/1 var(--display); font-stretch: 75%; transition: font-stretch 0.35s cubic-bezier(0.2, 0.7, 0.1, 1); }
+  .start span { text-decoration: underline; text-underline-offset: 0.25em; font-weight: 600; }
+  .start a:is(:hover, :focus-visible) { flex-grow: 1.35; }
+  .start a:is(:hover, :focus-visible) strong { font-stretch: 100%; }
+
+  .tracks { padding-top: 7rem; }
+  .tracks h2 { font-size: clamp(2.25rem, 6vw, 5rem); color: var(--accent); }
+  .tracks section > p { margin: 0.75rem 0 2.5rem; font-size: 1.375rem; }
+  ol { list-style: none; margin: 0; padding: 0; }
+  li { display: flex; gap: clamp(1rem, 2.5vw, 2.25rem); align-items: flex-start; position: relative; }
+  li p { margin: 0.5rem 0 0; color: var(--muted); }
+  .number { font: 800 clamp(3.5rem, 7vw, 6rem)/0.8 var(--display); font-stretch: 60%; color: var(--accent); min-width: 0.75em; transition: font-stretch 0.3s; }
+  li h3 a { color: var(--text); text-decoration: none; }
+  li h3 a::after { content: ''; position: absolute; inset: 0; }
+  li:is(:hover, :focus-within) .number { font-stretch: 120%; }
+  li:is(:hover, :focus-within) h3 a { text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 3px; }
+
+  /* A model is a stack, each layer handing on to the next. */
+  .stack li { padding-block: 1.75rem; border-top: 2px solid var(--accent); margin-left: calc(var(--i, 0) * clamp(0rem, 7vw, 7rem)); }
+  .stack li:nth-child(2) { --i: 1; } .stack li:nth-child(3) { --i: 2; } .stack li:nth-child(4) { --i: 3; }
+  /* An agent is a loop around it. */
+  .ring { margin-top: 7rem; }
+  .ring ol {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: 3rem clamp(2rem, 5vw, 5rem);
+    border: 2px solid var(--accent); border-radius: clamp(2rem, 9vw, 9rem); padding: clamp(2.5rem, 6vw, 5.5rem) clamp(1.25rem, 6vw, 6rem);
+  }
+
+  .levels { margin-block: 8rem 0; padding: 0; border: 0; min-width: 0; }
+  legend { padding: 0; }
+  .levels > p { margin: 1.25rem 0 2rem; }
+  .levels label {
+    display: grid; grid-template-columns: auto minmax(0, 13rem) minmax(0, 1fr); gap: 0.25rem 1.25rem; align-items: baseline;
+    padding: 1.1rem 0; border-top: 1px solid var(--line); cursor: pointer; max-width: 62rem;
+  }
+  .levels input { width: 1.25rem; height: 1.25rem; margin: 0; accent-color: var(--accent); align-self: center; }
+  .levels strong { font: 750 1.5rem/1.1 var(--display); font-stretch: 80%; transition: font-stretch 0.3s; }
+  .levels label span { color: var(--muted); }
+  .levels :checked + strong { font-stretch: 125%; }
+  .levels :checked ~ span { color: var(--text); }
+  :global(html:not([data-js])) .levels input { display: none; }
+
+  .play { margin-block: 8rem 7rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 3rem; align-items: center; }
+  .go { display: inline-block; padding: 0.8rem 1.25rem; background: var(--accent); color: var(--ground); font-weight: 700; text-decoration: none; }
+  .go:hover { background: var(--text); }
+  svg { width: 100%; fill: none; stroke: var(--line); stroke-width: 3; }
+  svg rect { fill: var(--surface); stroke: var(--muted); }
+  .gate { fill: var(--accent); stroke: none; }
+  .tick { stroke: var(--ground); stroke-width: 5; }
+  .end { fill: var(--ground); stroke: var(--accent); }
+  .message { fill: var(--genai); stroke: none; offset-path: path('M50 100H150C190 100 180 45 230 45S270 100 310 100H380'); offset-distance: 27%; offset-rotate: 0deg; }
+
+  @media (max-width: 48rem) {
+    h1 { font-size: min(18vw, 10svh); margin-bottom: 1rem; }
+    .home :global(.step:first-child) { padding-top: calc(52svh - var(--header)); }
+    .lead { font-size: 1.1875rem; }
+    .home :global(.poster) { height: calc(52svh - 4rem); left: 50%; top: calc(26svh + 2rem - var(--header)); }
+    .still { width: auto; height: 46svh; left: 50%; top: auto; bottom: 100%; translate: -50% 0; }
+    .levels label { grid-template-columns: auto 1fr; }
+    .levels label span { grid-column: 2; }
+    .start a { min-height: 10rem; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .message { animation: travel 5s ease-in-out infinite; }
+  }
+  @media (prefers-reduced-motion: reduce) { .home * { transition: none; } }
+  @keyframes travel { from { offset-distance: 0%; } 80%, to { offset-distance: 100%; } }
+</style>
