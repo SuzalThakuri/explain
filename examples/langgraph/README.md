@@ -12,7 +12,7 @@ export TAVILY_API_KEY=your-tavily-key
 python assistant.py "solid-state batteries"
 ```
 
-Each brief gets an ID. Close the terminal at the question and answer later with `python assistant.py --resume <ID>`. Briefs waiting for an answer are stored unencrypted in `research.db`.
+Each brief gets an ID. Close the terminal at the question and answer later with `python assistant.py --resume <ID>`. If sending fails after you approve, the same command asks you again, because the message may already have gone out. Briefs waiting for an answer are stored unencrypted in `research.db`.
 
 Keep keys in your shell or a secrets manager, never in the code.
 

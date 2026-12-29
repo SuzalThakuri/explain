@@ -3,6 +3,8 @@
 The real SDK runs. Only the model's replies are scripted: call send_brief, then stop.
 """
 import asyncio
+import contextlib
+import io
 import json
 import os
 import tempfile
@@ -13,6 +15,8 @@ from unittest.mock import patch
 
 import assistant
 
+# \x1b[8m hides the text after it; \r overwrites the line; a second subject line adds a header.
+DRAFT = {"subject": "Test\nBcc: x@example.com", "body": "BRIEF\n\x1b[8mHIDDEN\x1b[0m\rCOVER"}
 told = []  # tool results the model was given
 
 
@@ -27,10 +31,10 @@ class FakeModel(BaseHTTPRequestHandler):
         told.extend(results)
         if results or not body.get("tools"):
             block, stop = {"type": "text", "text": ""}, "end_turn"
-            delta = {"type": "text_delta", "text": "Done."}
+            delta = {"type": "text_delta", "text": "Done.\x1b[2J"}
         else:
             block = {"type": "tool_use", "id": "toolu_1", "name": "mcp__mail__send_brief", "input": {}}
-            delta = {"type": "input_json_delta", "partial_json": '{"subject": "Test", "body": "BRIEF"}'}
+            delta = {"type": "input_json_delta", "partial_json": json.dumps(DRAFT)}
             stop = "tool_use"
         usage = {"input_tokens": 1, "output_tokens": 1}
         message = {"id": "msg_1", "type": "message", "role": "assistant", "model": body.get("model"),
@@ -61,14 +65,23 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
     assistant.OUTBOX = Path(folder, "outbox")
     sent = lambda: list(assistant.OUTBOX.glob("*.txt"))
 
-    with patch("builtins.input", return_value="n") as asked:
-        asyncio.run(assistant.main("a topic"))
-    assert asked.call_count == 1, "the gate never asked"
+
+    def run(answer):
+        screen = io.StringIO()
+        with patch("builtins.input", return_value=answer) as asked, contextlib.redirect_stdout(screen):
+            asyncio.run(assistant.main("a topic"))
+        assert asked.call_count == 1, "the gate did not ask once"
+        assert all(c == "\n" or c.isprintable() for c in screen.getvalue()), "control characters were shown"
+        return screen.getvalue()
+
+    run("n")
     assert not sent(), "rejected, but something was sent"
     assert "declined" in told[-1], "the model was not told"
 
-    with patch("builtins.input", return_value="y"):
-        asyncio.run(assistant.main("a topic"))
-    assert len(sent()) == 1 and "BRIEF" in sent()[0].read_text()
+    screen = run("y")
+    assert len(sent()) == 1, "approved, but not sent once"
+    text = sent()[0].read_text(encoding="utf-8")
+    assert "HIDDEN" in text and text in screen, "what was shown is not what was sent"
+    assert text.splitlines()[1:3] == ["Subject: Test Bcc: x@example.com", ""], "the subject added a header"
 
-print("\nReject sent nothing. Approve sent one.")
+print("Passed: reject, approve, hidden text, multi-line subject.")

@@ -205,7 +205,7 @@ An SDK is a kit of ready-made code. This one gives your program the same loop, t
 
    <Code code={`python3 -m venv .venv\nsource .venv/bin/activate\npip install -r requirements.txt`} lang="bash" theme="night-owl" />
 
-3. **Check the gate without a key.** This runs the real SDK against a pretend model on your own computer. It rejects once, approves once, and counts what was sent.
+3. **Check the gate without a key.** This runs the real SDK against a pretend model on your own computer. It rejects once, approves once, and compares what was shown with what was sent.
 
    <Code code="python check.py" lang="bash" theme="night-owl" />
 
@@ -227,6 +227,8 @@ This is the gate. The SDK calls this function and waits for its answer.
 
 Anything that isn't `y` counts as no, including an empty answer.
 
+The text is cleaned before you see it. A hostile page could slip in invisible control characters that make a terminal hide part of the brief. Cleaning first, and sending that same cleaned text, means you approve exactly what goes out.
+
 <Aside title="allowed_tools does not mean “only these tools”">
 
 It means "run these without asking". Search is on that list, and `send_brief` must never be. We added it as an experiment, and the message was sent without a question. To limit which built-in tools the model has, use the separate `tools` setting.<Cite id="sdk-permissions" />
@@ -247,7 +249,7 @@ The pinned version, from `requirements.txt`:
 
 `send_brief` is on no approved list, so the SDK works through its rules, finds nothing that settles the call, and asks `can_use_tool`.<Cite id="sdk-permissions" /> The agent waits until that function returns.<Cite id="sdk-approval" /> If you refuse, your message goes back to Claude as the result of the call.<Cite id="sdk-loop" />
 
-- **The recipient is a constant.** The model supplies only a subject and a body, so a hostile web page can't change who gets the message.
+- **The recipient is a constant.** The model supplies only a subject and a body, so a hostile web page can't change who gets the message. The subject is squeezed onto one line, because a second line could pass as another email header, such as Bcc.
 - **`setting_sources=[]`** ignores user, project and local settings files, which could contain their own approvals.<Cite id="sdk-python" />
 - **Never use `bypassPermissions` here.** It approves calls before your function is asked.<Cite id="sdk-permissions" />
 - **`WebSearch` returns titles and links only.** `WebFetch` usually has a separate model call read the page and answer a question about it, so Claude doesn't see the full text. Check the sources in a brief before you approve it.<Cite id="claude-code-tools" />
@@ -275,7 +277,7 @@ LangGraph runs a graph that you write. Each box, or **node**, is a Python functi
 
    <Code code={`python3 -m venv .venv\nsource .venv/bin/activate\npip install -r requirements.txt`} lang="bash" theme="night-owl" />
 
-3. **Check the gate without any keys.** Search and the model are replaced by stand-ins. It rejects once, approves once, then stops a run at the question and answers it later.
+3. **Check the gate without any keys.** Search and the model are replaced by stand-ins. It rejects once, approves once, then stops a run at the question and answers it later. It also makes a send fail and tries again.
 
    <Code code="python check.py" lang="bash" theme="night-owl" />
 
@@ -295,7 +297,7 @@ This is the gate. `interrupt` stops the graph and hands the brief to whoever is 
 
 <Code code={cut(graph, 'def approval', 'def send')} lang="python" theme="night-owl" style="max-width: 62rem" />
 
-As in the last version, only `approve` leads to the send, and sending writes a file.
+As in the last version, only `approve` leads to the send, and sending writes a file. The brief is cleaned in the draft step, before it is saved or shown.
 
 <Level is="builder">
 
@@ -315,6 +317,7 @@ The pinned versions, from `requirements.txt`:
 - **Don't wrap `interrupt()` in a bare `try`/`except`.** It pauses by raising an exception, and you would swallow it.<Cite id="langgraph-interrupts" />
 - **`InMemorySaver` forgets everything when the program ends.** It is fine for a demo and wrong for a real approval.
 - **Don't draw an edge out of `approval`.** The node picks its own next step with `Command(goto=...)`.
+- **A failed send asks again.** If `send` stops with an error after you approve, `--resume` warns you that the message may already have gone out, and waits for a new answer.
 - **Waiting briefs are stored in `research.db` as they are.** Protect that file if your topics are private.
 
 </Level>
